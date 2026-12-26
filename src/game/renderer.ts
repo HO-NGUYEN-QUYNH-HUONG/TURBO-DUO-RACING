@@ -11,7 +11,16 @@ import {
   PLAYER_WIDTH_RATIO,
   SHAKE_DURATION,
 } from './constants';
-import type { GamePhase, MysteryBox, Obstacle, PlayerState, RaceDistance, Season } from '../types/game';
+import type {
+  GameDifficulty,
+  GamePhase,
+  MysteryBox,
+  Obstacle,
+  PlayerState,
+  RaceDistance,
+  Season,
+  TimeOfDay,
+} from '../types/game';
 
 interface SeasonPalette {
   groundA: string;
@@ -120,9 +129,25 @@ function worldToScreenY(metrics: RoadMetrics, playerDistance: number, targetDist
   return metrics.playerY - (targetDistance - playerDistance) * metrics.pxPerMeter;
 }
 
+type RoadZone = 'seasonal' | 'bridge' | 'highway';
+
 function isSummerBridge(meter: number): boolean {
   const cycle = ((meter % 200) + 200) % 200;
   return cycle >= 60 && cycle < 140;
+}
+
+/** Determine terrain zone by world meter & chosen race distance (1000m / 2000m / 3000m) */
+function getRoadZone(meter: number, raceDistance: RaceDistance, season: Season): RoadZone {
+  if (raceDistance === 2000) {
+    if (meter >= 1000) return 'highway';
+  } else if (raceDistance === 3000) {
+    if (meter >= 2000) return 'highway';
+    if (meter >= 1000) return 'bridge';
+  }
+  if (season === 'summer' && isSummerBridge(meter)) {
+    return 'bridge';
+  }
+  return 'seasonal';
 }
 
 function drawScenery(
@@ -131,6 +156,7 @@ function drawScenery(
   scrollDistance: number,
   palette: SeasonPalette,
   season: Season,
+  raceDistance: RaceDistance,
   elapsedTime: number,
 ): void {
   const { width, height, roadX, roadWidth, curbWidth, pxPerMeter } = metrics;
@@ -147,9 +173,10 @@ function drawScenery(
     const yBottom = worldToScreenY(metrics, scrollDistance, m);
     const yTop = worldToScreenY(metrics, scrollDistance, m + stripeMeters);
     const segH = yBottom - yTop + 1;
+    const zone = getRoadZone(m, raceDistance, season);
 
-    if (season === 'summer' && isSummerBridge(m)) {
-      // Sparkling blue river water on both sides of the bridge!
+    if (zone === 'bridge') {
+      // Sparkling blue river/bay water on both sides of the bridge
       const waterGrad = ctx.createLinearGradient(0, yTop, width, yTop);
       waterGrad.addColorStop(0, '#0284c7');
       waterGrad.addColorStop(0.5, '#0ea5e9');
@@ -157,8 +184,7 @@ function drawScenery(
       ctx.fillStyle = waterGrad;
       ctx.fillRect(0, yTop, width, segH);
 
-      // Animated shimmering river ripples
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
       ctx.lineWidth = 2;
       for (let w = 0; w < 3; w++) {
         const rippleShift = ((elapsedTime * 28 + idx * 19 + w * 41) % 70) - 35;
@@ -183,19 +209,27 @@ function drawScenery(
       continue;
     }
 
+    if (zone === 'highway') {
+      // Modern urban expressway concrete & tech shoulder
+      ctx.fillStyle = idx % 2 === 0 ? '#0f172a' : '#162033';
+      ctx.fillRect(0, yTop, width, segH);
+      continue;
+    }
+
     if (idx % 2 === 0) {
       ctx.fillStyle = palette.groundB;
       ctx.fillRect(0, yTop, width, segH);
     }
   }
 
-  // Spring blossom petals lying lightly along grassy shoulders
+  // Spring blossom petals lying lightly along grassy seasonal shoulders
   if (season === 'spring') {
     const petalStep = 10;
     const spStart = Math.floor(scrollDistance / petalStep) * petalStep - petalStep;
     const spEnd = scrollDistance + BASE_VISIBLE_METERS + petalStep;
     ctx.fillStyle = 'rgba(251, 207, 232, 0.55)';
     for (let m = spStart; m < spEnd; m += petalStep) {
+      if (getRoadZone(m, raceDistance, season) !== 'seasonal') continue;
       const y = worldToScreenY(metrics, scrollDistance, m);
       const pxL = roadX - curbWidth - 14 - ((Math.abs(m) * 13) % 24);
       const pxR = roadX + roadWidth + curbWidth + 14 + ((Math.abs(m) * 17) % 24);
@@ -217,13 +251,62 @@ function drawScenery(
   const pEnd = scrollDistance + BASE_VISIBLE_METERS + propStep;
 
   for (let m = pStart; m < pEnd; m += propStep) {
-    if (season === 'summer' && isSummerBridge(m)) continue;
+    const zone = getRoadZone(m, raceDistance, season);
+    if (zone === 'bridge') continue;
 
     const y = worldToScreenY(metrics, scrollDistance, m);
-    const seed = Math.abs(Math.sin(m * 12.9898) * 43758.5453) % 1;
     const leftEdge = roadX - curbWidth;
     const rightEdge = roadX + roadWidth + curbWidth;
 
+    if (zone === 'highway') {
+      // Modern LED beacon poles & glowing roadside markers
+      const pulse = 0.55 + 0.45 * Math.sin(elapsedTime * 5 + m * 0.25);
+      const ledColor = idxParity(m, propStep) ? '#22d3ee' : '#fbbf24';
+      const positions: number[] = [];
+      if (leftEdge > 18) positions.push(leftEdge - 14);
+      if (width - rightEdge > 18) positions.push(rightEdge + 14);
+
+      positions.forEach((bx) => {
+        // Pole base
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(bx - 3, y - 3, 6, 6);
+        // LED beacon halo
+        const glow = ctx.createRadialGradient(bx, y, 2, bx, y, 18);
+        glow.addColorStop(0, ledColor);
+        glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.save();
+        ctx.globalAlpha = 0.4 + pulse * 0.45;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(bx, y, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        // LED core dot
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bx, y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Occasional horizontal LED chevron sign board on outer shoulder
+      if (Math.floor(m / propStep) % 3 === 0 && leftEdge > 46) {
+        ctx.fillStyle = '#0f172a';
+        roundRectPath(ctx, leftEdge - 42, y - 16, 26, 32, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('▲', leftEdge - 29, y - 4);
+        ctx.fillText('▲', leftEdge - 29, y + 6);
+      }
+      continue;
+    }
+
+    const seed = Math.abs(Math.sin(m * 12.9898) * 43758.5453) % 1;
     if (leftEdge > 30) {
       const tx = leftEdge - 24 - seed * Math.min(36, Math.max(0, leftEdge - 48));
       drawTree(ctx, tx, y, 13 + seed * 7, idxParity(m, propStep), palette, season);
@@ -372,19 +455,33 @@ function drawRoad(
     const yBottom = worldToScreenY(metrics, scrollDistance, m);
     const yTop = worldToScreenY(metrics, scrollDistance, m + curbStep);
     const segH = yBottom - yTop + 1;
+    const zone = getRoadZone(m, raceDistance, season);
 
-    if (season === 'summer' && isSummerBridge(m)) {
-      // Steel/concrete bridge guardrail & evenly spaced posts over river!
+    if (zone === 'bridge') {
+      // Steel/concrete bridge guardrail & evenly spaced posts over river/bay
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(roadX - curbWidth - 2, yTop, curbWidth + 2, segH);
       ctx.fillRect(roadX + roadWidth, yTop, curbWidth + 2, segH);
       ctx.fillStyle = '#64748b';
       ctx.fillRect(roadX - curbWidth - 2, yTop, 4, segH);
       ctx.fillRect(roadX + roadWidth + curbWidth - 2, yTop, 4, segH);
-      // Bridge rail posts
       ctx.fillStyle = '#334155';
       ctx.fillRect(roadX - curbWidth - 3, yTop + 2, curbWidth + 4, 6);
       ctx.fillRect(roadX + roadWidth - 1, yTop + 2, curbWidth + 4, 6);
+      continue;
+    }
+
+    if (zone === 'highway') {
+      // Sleek metallic highway barrier with glowing cyan/amber reflector strips
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(roadX - curbWidth - 1, yTop, curbWidth + 1, segH);
+      ctx.fillRect(roadX + roadWidth, yTop, curbWidth + 1, segH);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(roadX - curbWidth + 2, yTop, 3, segH);
+      ctx.fillRect(roadX + roadWidth + curbWidth - 5, yTop, 3, segH);
+      ctx.fillStyle = idx % 2 === 0 ? '#22d3ee' : '#fbbf24';
+      ctx.fillRect(roadX - 4, yTop + segH * 0.25, 3, segH * 0.5);
+      ctx.fillRect(roadX + roadWidth + 1, yTop + segH * 0.25, 3, segH * 0.5);
       continue;
     }
 
@@ -401,7 +498,6 @@ function drawRoad(
   const dashLen = 3.2;
   const dashStart = Math.floor(scrollDistance / dashPeriod) * dashPeriod - dashPeriod;
   const dashEnd = scrollDistance + BASE_VISIBLE_METERS + dashPeriod;
-  ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
   const dashW = Math.max(3, laneWidth * 0.045);
 
   for (let lane = 1; lane < LANE_COUNT; lane++) {
@@ -409,8 +505,48 @@ function drawRoad(
     for (let m = dashStart; m < dashEnd; m += dashPeriod) {
       const yBottom = worldToScreenY(metrics, scrollDistance, m);
       const yTop = worldToScreenY(metrics, scrollDistance, m + dashLen);
-      ctx.fillRect(lx, yTop, dashW, yBottom - yTop);
+      const isHighway = getRoadZone(m, raceDistance, season) === 'highway';
+      if (isHighway) {
+        ctx.save();
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#67e8f9';
+        ctx.fillRect(lx, yTop, dashW, yBottom - yTop);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+        ctx.fillRect(lx, yTop, dashW, yBottom - yTop);
+      }
     }
+  }
+
+  // Painted zone transition banners for 2000m & 3000m races
+  const zoneMarks: Array<{ meter: number; label: string; color: string }> =
+    raceDistance === 2000
+      ? [{ meter: 1000, label: '⚡ CAO TỐC HIỆN ĐẠI', color: '#22d3ee' }]
+      : raceDistance === 3000
+        ? [
+            { meter: 1000, label: '🌊 CẦU LỚN VƯỢT SÔNG', color: '#38bdf8' },
+            { meter: 2000, label: '⚡ ĐẠI LỘ CAO TỐC', color: '#fde047' },
+          ]
+        : [];
+
+  for (const mark of zoneMarks) {
+    const y = worldToScreenY(metrics, scrollDistance, mark.meter);
+    if (y < -60 || y > height + 60) continue;
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    roundRectPath(ctx, roadX - curbWidth, y - 16, roadWidth + curbWidth * 2, 24, 6);
+    ctx.fill();
+    ctx.strokeStyle = mark.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = mark.color;
+    ctx.font = '900 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(mark.label, roadX + roadWidth / 2, y - 4);
+    ctx.restore();
   }
 
   const markerStep = raceDistance >= 2000 ? 200 : 100;
@@ -494,6 +630,7 @@ function drawMysteryBox(
   playerDistance: number,
   box: MysteryBox,
   elapsedTime: number,
+  isNight: boolean,
 ): void {
   if (box.collected) return;
   const y = worldToScreenY(metrics, playerDistance, box.distance);
@@ -507,14 +644,15 @@ function drawMysteryBox(
   ctx.save();
   ctx.translate(x, y + bob);
 
-  // Outer gold/purple radiant aura
-  const auraGrad = ctx.createRadialGradient(0, 0, size * 0.25, 0, 0, size * (0.95 + pulse * 0.25));
-  auraGrad.addColorStop(0, 'rgba(250, 204, 21, 0.55)');
-  auraGrad.addColorStop(0.55, 'rgba(168, 85, 247, 0.35)');
+  // Outer gold/purple radiant aura (brighter & wider at Night!)
+  const auraRadius = size * ((isNight ? 1.38 : 0.95) + pulse * 0.28);
+  const auraGrad = ctx.createRadialGradient(0, 0, size * 0.22, 0, 0, auraRadius);
+  auraGrad.addColorStop(0, isNight ? 'rgba(253, 224, 71, 0.85)' : 'rgba(250, 204, 21, 0.55)');
+  auraGrad.addColorStop(0.5, isNight ? 'rgba(192, 132, 252, 0.55)' : 'rgba(168, 85, 247, 0.35)');
   auraGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
   ctx.fillStyle = auraGrad;
   ctx.beginPath();
-  ctx.arc(0, 0, size * (0.95 + pulse * 0.25), 0, Math.PI * 2);
+  ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
   ctx.fill();
 
   // Subtle rotating diamond sparkle ring
@@ -569,6 +707,7 @@ function drawObstacleCar(
   metrics: RoadMetrics,
   playerDistance: number,
   obs: Obstacle,
+  isNight: boolean,
 ): void {
   const y = worldToScreenY(metrics, playerDistance, obs.distance);
   const h = obs.lengthMeters * metrics.pxPerMeter;
@@ -643,13 +782,34 @@ function drawObstacleCar(
     }
   }
 
+  // Obstacle headlight beam cone in Night mode
+  if (isNight && !obs.hit) {
+    const beamLen = h * 1.15;
+    const beamGrad = ctx.createLinearGradient(0, -h / 2, 0, -h / 2 - beamLen);
+    beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+    beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.32, -h / 2 + 2);
+    ctx.lineTo(-w * 0.62, -h / 2 - beamLen);
+    ctx.lineTo(w * 0.62, -h / 2 - beamLen);
+    ctx.lineTo(w * 0.32, -h / 2 + 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   ctx.fillStyle = '#fef9c3';
   ctx.fillRect(-w * 0.38, -h / 2 + 2, w * 0.22, 4);
   ctx.fillRect(w * 0.16, -h / 2 + 2, w * 0.22, 4);
 
+  if (isNight) {
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = 10;
+  }
   ctx.fillStyle = '#ef4444';
   ctx.fillRect(-w * 0.38, h / 2 - 5, w * 0.22, 4);
   ctx.fillRect(w * 0.16, h / 2 - 5, w * 0.22, 4);
+  ctx.shadowBlur = 0;
 
   ctx.restore();
 }
@@ -660,6 +820,7 @@ function drawPlayerCar(
   player: PlayerState,
   elapsedTime: number,
   phase: GamePhase,
+  isNight: boolean,
 ): void {
   const x = laneCenterX(metrics, player.visualLane);
   const y = metrics.playerY;
@@ -709,7 +870,8 @@ function drawPlayerCar(
 
   ctx.rotate(player.steerAngle * 0.19);
 
-  // Nitro jet flames drawn behind the car!
+  // Exhaust flames: huge roaring jets for Nitro x1.8; compact orange/yellow sparks for active throttle
+  const isAccelerating = player.input.accelerate && !player.input.brake && phase === 'racing';
   if (hasNitro) {
     const flicker = 0.8 + 0.4 * Math.sin(elapsedTime * 55);
     [-w * 0.22, w * 0.22].forEach((fx) => {
@@ -726,24 +888,70 @@ function drawPlayerCar(
       ctx.closePath();
       ctx.fill();
     });
+  } else if (isAccelerating) {
+    const flicker = 0.7 + 0.45 * Math.sin(elapsedTime * 48);
+    [-w * 0.22, w * 0.22].forEach((fx) => {
+      const flameLen = h * (0.16 + 0.11 * flicker);
+      const flameGrad = ctx.createLinearGradient(fx, h / 2, fx, h / 2 + flameLen);
+      flameGrad.addColorStop(0, '#fef08a');
+      flameGrad.addColorStop(0.55, '#fb923c');
+      flameGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = flameGrad;
+      ctx.beginPath();
+      ctx.moveTo(fx - w * 0.085, h / 2 - 1);
+      ctx.quadraticCurveTo(fx, h / 2 + flameLen * 1.1, fx + w * 0.085, h / 2 - 1);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Subtle wind streaks gliding along both sides of the car body (milder than Nitro!)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
+    ctx.lineWidth = 1.6;
+    [-1, 1].forEach((side) => {
+      for (let s = 0; s < 2; s++) {
+        const shift = ((elapsedTime * 220 + s * 36) % (h * 1.1)) - h * 0.3;
+        const wx = side * (w * 0.68 + s * 8);
+        const wy = -h * 0.35 + shift;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx, wy + 16 + s * 8);
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
   }
 
   if (blinkOn) {
     ctx.globalAlpha = 0.35;
   }
 
-  // Headlight beams
-  if (phase === 'racing' || phase === 'countdown' || phase === 'quiz') {
-    const beamLen = h * 1.45;
+  // Headlight beams — bright wide cones at Night; subtle warm glow only during Day nitro
+  if (isNight) {
+    const beamLen = h * 2.25;
     const beamGrad = ctx.createLinearGradient(0, -h / 2, 0, -h / 2 - beamLen);
-    beamGrad.addColorStop(0, hasNitro ? 'rgba(254, 240, 138, 0.36)' : 'rgba(254, 249, 195, 0.28)');
+    beamGrad.addColorStop(0, hasNitro ? 'rgba(254, 240, 138, 0.56)' : 'rgba(254, 249, 195, 0.46)');
+    beamGrad.addColorStop(0.55, 'rgba(254, 249, 195, 0.16)');
     beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
     ctx.fillStyle = beamGrad;
     ctx.beginPath();
     ctx.moveTo(-w * 0.34, -h / 2 + 2);
-    ctx.lineTo(-w * 0.68, -h / 2 - beamLen);
-    ctx.lineTo(w * 0.68, -h / 2 - beamLen);
+    ctx.lineTo(-w * 1.15, -h / 2 - beamLen);
+    ctx.lineTo(w * 1.15, -h / 2 - beamLen);
     ctx.lineTo(w * 0.34, -h / 2 + 2);
+    ctx.closePath();
+    ctx.fill();
+  } else if (hasNitro && phase === 'racing') {
+    const beamLen = h * 1.25;
+    const beamGrad = ctx.createLinearGradient(0, -h / 2, 0, -h / 2 - beamLen);
+    beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+    beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.32, -h / 2 + 2);
+    ctx.lineTo(-w * 0.62, -h / 2 - beamLen);
+    ctx.lineTo(w * 0.62, -h / 2 - beamLen);
+    ctx.lineTo(w * 0.32, -h / 2 + 2);
     ctx.closePath();
     ctx.fill();
   }
@@ -784,20 +992,32 @@ function drawPlayerCar(
 
   // Floating overhead status indicators (drawn unrotated for crisp readability)
   if (isScrambled) {
-    const wobble = Math.sin(elapsedTime * 28) * 3;
+    const wobble = Math.sin(elapsedTime * 28) * 3.5;
+    const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 20);
+    const label = `⚠ NHIỄU SÓNG ${player.effects.scrambledTimer.toFixed(1)}s`;
+    const subLabel = 'ĐẢO PHÍM: L ↔ R';
+
     ctx.save();
-    ctx.translate(x + wobble, y - h * 0.72);
-    ctx.fillStyle = 'rgba(124, 58, 237, 0.92)';
-    roundRectPath(ctx, -38, -12, 76, 22, 11);
+    ctx.translate(x + wobble, y - h * 0.84);
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.75)';
+    ctx.shadowBlur = 8 + pulse * 8;
+    ctx.fillStyle = 'rgba(109, 40, 217, 0.96)';
+    roundRectPath(ctx, -68, -20, 136, 38, 12);
     ctx.fill();
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 2;
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = pulse > 0.5 ? '#fde047' : '#f472b6';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
+
     ctx.fillStyle = '#fef08a';
-    ctx.font = '900 10px system-ui, sans-serif';
+    ctx.font = '900 10.5px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('⚠ L ↔ R', 0, -1);
+    ctx.fillText(label, 0, -7);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 9.5px system-ui, sans-serif';
+    ctx.fillText(subLabel, 0, 8);
     ctx.restore();
   } else if (isSlowed) {
     ctx.save();
@@ -914,40 +1134,130 @@ function drawSpeedLines(
   ctx.restore();
 }
 
+function drawRain(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  count: number,
+  elapsedTime: number,
+  heavy: boolean,
+): void {
+  ctx.save();
+  ctx.strokeStyle = heavy ? 'rgba(203, 213, 225, 0.5)' : 'rgba(224, 242, 254, 0.36)';
+  ctx.lineWidth = heavy ? 1.8 : 1.25;
+  const speedY = heavy ? 980 : 680;
+  const slantX = heavy ? -18 : -10;
+  const len = heavy ? 28 : 18;
+
+  for (let i = 0; i < count; i++) {
+    const seedX = ((i * 53.7) % 100) / 100;
+    const seedY = ((i * 37.9) % 100) / 100;
+    const x = (seedX * (width + 80) + elapsedTime * slantX * 14 + width * 4) % (width + 80) - 40;
+    const y = (seedY * height + elapsedTime * (speedY + (i % 5) * 45)) % (height + 40) - 20;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + slantX, y + len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawWindStreaks(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  elapsedTime: number,
+  color: string,
+  count: number,
+): void {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < count; i++) {
+    const seedY = ((i * 61.3) % 100) / 100;
+    const speedX = 520 + (i % 4) * 90;
+    const x = ((i * 97 + elapsedTime * speedX) % (width + 180)) - 90;
+    const y = seedY * height + Math.sin(elapsedTime * 3 + i) * 10;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 68 + (i % 3) * 26, y + 6);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawLightningFlash(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  elapsedTime: number,
+): void {
+  // Periodic crisp lightning flash (~every 5.2s)
+  const cycle = elapsedTime % 5.2;
+  let alpha = 0;
+  if (cycle > 4.4 && cycle < 4.52) alpha = 0.28;
+  else if (cycle > 4.6 && cycle < 4.7) alpha = 0.22;
+  if (alpha <= 0) return;
+
+  ctx.save();
+  ctx.fillStyle = `rgba(241, 245, 249, ${alpha})`;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
 function drawSeasonAtmosphere(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
   season: Season,
+  difficulty: GameDifficulty,
+  isNight: boolean,
   elapsedTime: number,
 ): void {
   if (season === 'summer') {
-    // Bright sunlit glare across upper-left & warm diagonal sunbeams
-    const sunGrad = ctx.createRadialGradient(width * 0.2, -height * 0.05, 10, width * 0.2, height * 0.1, width * 0.85);
-    sunGrad.addColorStop(0, 'rgba(254, 249, 195, 0.26)');
-    sunGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.09)');
-    sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-    ctx.fillStyle = sunGrad;
-    ctx.fillRect(0, 0, width, height);
+    if (!isNight && difficulty === 'easy') {
+      // Bright clear sunlit rays
+      const sunGrad = ctx.createRadialGradient(width * 0.2, -height * 0.05, 10, width * 0.2, height * 0.1, width * 0.85);
+      sunGrad.addColorStop(0, 'rgba(254, 249, 195, 0.26)');
+      sunGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.09)');
+      sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, width, height);
+    } else if (difficulty === 'medium') {
+      // Passing summer rain shower
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.fillRect(0, 0, width, height);
+      drawRain(ctx, width, height, 42, elapsedTime, false);
+    } else if (difficulty === 'hard') {
+      // Intense summer thunderstorm + lightning + reduced visibility mist
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+      ctx.fillRect(0, 0, width, height);
+      drawRain(ctx, width, height, 92, elapsedTime, true);
+      drawLightningFlash(ctx, width, height, elapsedTime);
+    }
     return;
   }
 
   if (season === 'spring') {
-    // Drifting sakura pink/white petals
-    const count = 24;
+    // Easy: 14 gentle petals; Medium: 28; Hard: 56 swirling petals + strong wind streaks
+    const count = difficulty === 'easy' ? 14 : difficulty === 'medium' ? 28 : 56;
+    const windSpeed = difficulty === 'easy' ? 16 : difficulty === 'medium' ? 36 : 95;
+    if (difficulty === 'hard') {
+      drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(251, 207, 232, 0.24)', 9);
+    }
     for (let i = 0; i < count; i++) {
       const seedX = ((i * 73.13) % 100) / 100;
       const seedY = ((i * 41.7) % 100) / 100;
-      const speedY = 48 + (i % 5) * 14;
-      const sway = Math.sin(elapsedTime * 1.9 + i * 1.4) * 28;
-      const x = (seedX * width + elapsedTime * 22 + sway + width * 2) % width;
+      const speedY = (difficulty === 'hard' ? 88 : 48) + (i % 5) * 14;
+      const sway = Math.sin(elapsedTime * (difficulty === 'hard' ? 3.5 : 1.9) + i * 1.4) * (difficulty === 'hard' ? 42 : 28);
+      const x = (seedX * width + elapsedTime * windSpeed + sway + width * 3) % width;
       const y = (seedY * height + elapsedTime * speedY) % (height + 24) - 12;
 
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(elapsedTime * 1.8 + i);
+      ctx.rotate(elapsedTime * (difficulty === 'hard' ? 3.8 : 1.8) + i);
       ctx.fillStyle = i % 3 === 0 ? '#fff1f2' : '#fbcfe8';
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = difficulty === 'easy' ? 0.72 : 0.88;
       ctx.beginPath();
       ctx.ellipse(0, 0, 5, 2.8, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -957,20 +1267,31 @@ function drawSeasonAtmosphere(
   }
 
   if (season === 'autumn') {
-    // Tumbling golden/orange autumn leaves blowing across the road
-    const count = 22;
+    const count = difficulty === 'easy' ? 10 : difficulty === 'medium' ? 28 : 44;
     const leafColors = ['#f59e0b', '#fb923c', '#ea580c', '#fde047'];
+    const windSpeed = difficulty === 'easy' ? 26 : difficulty === 'medium' ? 68 : 135;
+
+    if (difficulty === 'medium') {
+      drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(253, 224, 71, 0.14)', 5);
+    } else if (difficulty === 'hard') {
+      ctx.fillStyle = 'rgba(28, 20, 15, 0.28)';
+      ctx.fillRect(0, 0, width, height);
+      drawRain(ctx, width, height, 68, elapsedTime, true);
+      drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(251, 146, 60, 0.22)', 9);
+      drawLightningFlash(ctx, width, height, elapsedTime + 1.8);
+    }
+
     for (let i = 0; i < count; i++) {
       const seedX = ((i * 59.3) % 100) / 100;
       const seedY = ((i * 31.9) % 100) / 100;
-      const speedX = 48 + (i % 4) * 18;
-      const speedY = 58 + (i % 5) * 16;
-      const x = (seedX * width + elapsedTime * speedX + width * 2) % (width + 24) - 12;
-      const y = (seedY * height + elapsedTime * speedY + Math.sin(elapsedTime * 2.5 + i) * 16) % (height + 24) - 12;
+      const speedX = windSpeed + (i % 4) * 18;
+      const speedY = (difficulty === 'hard' ? 88 : 58) + (i % 5) * 16;
+      const x = (seedX * width + elapsedTime * speedX + width * 3) % (width + 24) - 12;
+      const y = (seedY * height + elapsedTime * speedY + Math.sin(elapsedTime * 2.5 + i) * 18) % (height + 24) - 12;
 
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(elapsedTime * 2.8 + i * 0.9);
+      ctx.rotate(elapsedTime * (difficulty === 'hard' ? 4.2 : 2.8) + i * 0.9);
       ctx.fillStyle = leafColors[i % leafColors.length];
       ctx.globalAlpha = 0.88;
       ctx.beginPath();
@@ -981,26 +1302,32 @@ function drawSeasonAtmosphere(
     return;
   }
 
-  // Winter: continuous gentle falling snow + subtle frosty top glow
-  const frostGrad = ctx.createLinearGradient(0, 0, 0, height * 0.35);
-  frostGrad.addColorStop(0, 'rgba(224, 242, 254, 0.22)');
+  // Winter: easy light snow, medium steady snow, hard heavy blizzard + mist
+  const count = difficulty === 'easy' ? 20 : difficulty === 'medium' ? 48 : 102;
+  const mistHeight = difficulty === 'hard' ? height * 0.62 : height * 0.35;
+  const frostGrad = ctx.createLinearGradient(0, 0, 0, mistHeight);
+  frostGrad.addColorStop(0, difficulty === 'hard' ? 'rgba(226, 232, 240, 0.44)' : 'rgba(224, 242, 254, 0.22)');
   frostGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
   ctx.fillStyle = frostGrad;
-  ctx.fillRect(0, 0, width, height * 0.35);
+  ctx.fillRect(0, 0, width, mistHeight);
 
-  const count = 38;
+  if (difficulty === 'hard') {
+    drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(241, 245, 249, 0.22)', 10);
+  }
+
   for (let i = 0; i < count; i++) {
     const seedX = ((i * 83.7) % 100) / 100;
     const seedY = ((i * 29.1) % 100) / 100;
-    const speedY = 65 + (i % 5) * 20;
+    const speedY = (difficulty === 'hard' ? 145 : difficulty === 'medium' ? 85 : 52) + (i % 5) * 20;
     const sway = Math.sin(elapsedTime * 1.4 + i) * 18;
-    const x = (seedX * width + sway + elapsedTime * 12 + width * 2) % width;
+    const windX = difficulty === 'hard' ? -68 : difficulty === 'medium' ? -18 : -6;
+    const x = (seedX * width + sway + elapsedTime * windX + width * 5) % width;
     const y = (seedY * height + elapsedTime * speedY) % (height + 16) - 8;
-    const radius = 1.6 + (i % 3) * 1.2;
+    const radius = (difficulty === 'hard' ? 2.1 : 1.6) + (i % 3) * 1.2;
 
     ctx.save();
     ctx.fillStyle = i % 4 === 0 ? '#e0f2fe' : '#ffffff';
-    ctx.globalAlpha = 0.65 + (i % 3) * 0.12;
+    ctx.globalAlpha = difficulty === 'easy' ? 0.55 : 0.72 + (i % 3) * 0.08;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -1017,9 +1344,12 @@ export function renderPlayerViewport(
   phase: GamePhase,
   raceDistance: RaceDistance,
   season: Season,
+  difficulty: GameDifficulty,
+  timeOfDay: TimeOfDay,
 ): void {
   const metrics = computeRoadMetrics(width, height);
   const palette = SEASON_PALETTES[season];
+  const isNight = timeOfDay === 'night';
 
   ctx.save();
 
@@ -1032,27 +1362,33 @@ export function renderPlayerViewport(
 
   const scrollDistance = phase === 'idle' ? elapsedTime * 16 : player.distance;
 
-  drawScenery(ctx, metrics, scrollDistance, palette, season, elapsedTime);
+  drawScenery(ctx, metrics, scrollDistance, palette, season, raceDistance, elapsedTime);
   drawRoad(ctx, metrics, scrollDistance, player.colorLight, raceDistance, palette, season);
+
+  // Night atmospheric tint BELOW glowing headlights, cars & Mystery Boxes so beams pop vividly!
+  if (isNight) {
+    ctx.fillStyle = 'rgba(4, 10, 30, 0.54)';
+    ctx.fillRect(0, 0, width, height);
+  }
 
   if (phase !== 'idle') {
     for (let i = 0; i < player.mysteryBoxes.length; i++) {
-      drawMysteryBox(ctx, metrics, player.distance, player.mysteryBoxes[i], elapsedTime);
+      drawMysteryBox(ctx, metrics, player.distance, player.mysteryBoxes[i], elapsedTime, isNight);
     }
     for (let i = 0; i < player.obstacles.length; i++) {
-      drawObstacleCar(ctx, metrics, player.distance, player.obstacles[i]);
+      drawObstacleCar(ctx, metrics, player.distance, player.obstacles[i], isNight);
     }
   }
 
   drawParticles(ctx, metrics, player);
-  drawPlayerCar(ctx, metrics, player, elapsedTime, phase);
+  drawPlayerCar(ctx, metrics, player, elapsedTime, phase, isNight);
 
   if (phase === 'racing') {
     drawSpeedLines(ctx, metrics, player, elapsedTime);
   }
 
-  // Always render seasonal atmosphere (sakura, summer sun, autumn leaves, snowfall)
-  drawSeasonAtmosphere(ctx, width, height, season, elapsedTime);
+  // Seasonal weather scaled by difficulty (clear/breezy on Easy, storm/blizzard on Hard!)
+  drawSeasonAtmosphere(ctx, width, height, season, difficulty, isNight, elapsedTime);
 
   if (player.hitFlashTimer > 0) {
     const alpha = (player.hitFlashTimer / 0.25) * 0.34;

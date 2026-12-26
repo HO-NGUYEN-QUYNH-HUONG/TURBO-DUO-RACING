@@ -7,6 +7,7 @@ import type {
   QuestionTopic,
   RaceDistance,
   Season,
+  TimeOfDay,
 } from '../types/game';
 
 export const LANE_COUNT = 3;
@@ -158,12 +159,18 @@ export const CAR_COLOR_MAP: Record<CarColorId, CarColorPreset> = {
   cyan: CAR_COLOR_PRESETS[5],
 };
 
+export const TIME_OF_DAY_OPTIONS: Array<{ id: TimeOfDay; label: string; icon: string }> = [
+  { id: 'day', label: 'Ngày', icon: '☀️' },
+  { id: 'night', label: 'Đêm', icon: '🌙' },
+];
+
 export const DEFAULT_GAME_CONFIG: GameConfig = {
   mode: '1p',
   difficulty: 'medium',
   topicFilter: 'all',
   raceDistance: DEFAULT_RACE_DISTANCE,
   season: 'spring',
+  timeOfDay: 'day',
   p1Name: 'P1',
   p2Name: 'P2',
   p1Color: 'blue',
@@ -175,8 +182,13 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
 export interface DifficultySpec {
   label: string;
   desc: string;
+  weatherNote: string;
   /** Shared road speed multiplier for both players */
   playerSpeedScale: number;
+  /** Winter icy lane-change responsiveness (lower = more slippery) */
+  winterLaneLerp: number;
+  /** Spring strong wind sway amplitude (visual + steering feel) */
+  springWindStrength: number;
   /** Traffic wave spacing (meters) */
   trafficGapMin: number;
   trafficGapMax: number;
@@ -200,7 +212,10 @@ export const DIFFICULTY_SPECS: Record<GameDifficulty, DifficultySpec> = {
   easy: {
     label: 'Dễ',
     desc: 'Xe cản thưa, tốc độ vừa',
+    weatherNote: 'Quang đãng, bám đường tốt',
     playerSpeedScale: 0.9,
+    winterLaneLerp: 11.8,
+    springWindStrength: 0,
     trafficGapMin: 38,
     trafficGapMax: 60,
     doubleWaveBase: 0.14,
@@ -219,7 +234,10 @@ export const DIFFICULTY_SPECS: Record<GameDifficulty, DifficultySpec> = {
   medium: {
     label: 'Vừa',
     desc: 'Mật độ cân bằng, chuẩn tốc độ',
+    weatherNote: 'Mưa rào / gió lá bay / tuyết trơn nhẹ',
     playerSpeedScale: 1.0,
+    winterLaneLerp: 8.2,
+    springWindStrength: 0.08,
     trafficGapMin: 30,
     trafficGapMax: 48,
     doubleWaveBase: 0.25,
@@ -238,7 +256,10 @@ export const DIFFICULTY_SPECS: Record<GameDifficulty, DifficultySpec> = {
   hard: {
     label: 'Khó',
     desc: 'Xe dày đặc, tốc độ cao',
+    weatherNote: 'Giông chớp / bão tuyết trượt / gió mạnh',
     playerSpeedScale: 1.14,
+    winterLaneLerp: 5.4,
+    springWindStrength: 0.35,
     trafficGapMin: 24,
     trafficGapMax: 38,
     doubleWaveBase: 0.38,

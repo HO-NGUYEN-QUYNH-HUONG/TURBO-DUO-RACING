@@ -8,6 +8,8 @@ export type RaceDistance = 1000 | 2000 | 3000;
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
+export type TimeOfDay = 'day' | 'night';
+
 export type BgmTrackId = 'neon_turbo' | 'sakura_chill' | 'cyber_sprint' | 'midnight_cruise';
 
 export type BgmMode = BgmTrackId | 'off';
@@ -56,6 +58,7 @@ export interface GameConfig {
   topicFilter: QuizTopicFilter;
   raceDistance: RaceDistance;
   season: Season;
+  timeOfDay: TimeOfDay;
   p1Name: string;
   p2Name: string;
   p1Color: CarColorId;
@@ -244,6 +247,7 @@ export interface GameHudSnapshot {
   config: GameConfig;
   raceDistance: RaceDistance;
   season: Season;
+  timeOfDay: TimeOfDay;
   countdownDisplay: number | null;
   elapsedTime: number;
   winner: PlayerId | 'draw' | null;

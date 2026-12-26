@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { drawStyledCar } from '../game/carRenderer';
-import { CAR_COLOR_MAP } from '../game/constants';
-import type { CarColorId, CarModelId } from '../types/game';
+import { drawStyledCar } from '../../game/carRenderer';
+import { CAR_COLOR_MAP } from '../../game/constants';
+import type { CarColorId, CarModelId } from '../../types/game';
 import styles from './CarThumbnail.module.css';
 
 interface CarThumbnailProps {

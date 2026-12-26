@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import { useEffect, useRef } from 'react';
 import { Check, Rotate3D, X } from 'lucide-react';
-import { drawCar25DPreview } from '../game/carRenderer';
-import { CAR_COLOR_MAP, CAR_COLOR_PRESETS, CAR_MODELS } from '../game/constants';
-import type { CarColorId, CarModelId, PlayerId } from '../types/game';
-import { CarThumbnail } from './CarThumbnail';
+import { drawCar25DPreview } from '../../game/carRenderer';
+import { CAR_COLOR_MAP, CAR_COLOR_PRESETS, CAR_MODELS } from '../../game/constants';
+import type { CarColorId, CarModelId, PlayerId } from '../../types/game';
+import { CarThumbnail } from '../overlay/CarThumbnail';
 import styles from './GarageModal.module.css';
 
 interface GarageModalProps {

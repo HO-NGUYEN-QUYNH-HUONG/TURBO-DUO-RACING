@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react';
 import {
   Bot,
+  Eye,
   Flag,
+  HelpCircle,
   Home,
   Music,
   Play,
@@ -20,9 +22,10 @@ import {
   DIFFICULTY_SPECS,
   RACE_DISTANCES,
   SEASONS,
+  TIME_OF_DAY_OPTIONS,
   TOPIC_LABELS,
-} from '../game/constants';
-import { BGM_PLAYLIST } from '../game/soundManager';
+} from '../../game/constants';
+import { BGM_PLAYLIST } from '../../game/soundManager';
 import type {
   BgmMode,
   GameConfig,
@@ -30,9 +33,9 @@ import type {
   GameHudSnapshot,
   PlayerId,
   QuizTopicFilter,
-} from '../types/game';
+} from '../../types/game';
 import { CarThumbnail } from './CarThumbnail';
-import { SeasonPreview } from './SeasonPreview';
+import { SeasonPreview } from '../track/SeasonPreview';
 import styles from './GameOverlay.module.css';
 
 interface GameOverlayProps {
@@ -42,6 +45,8 @@ interface GameOverlayProps {
   onConfigChange: (partial: Partial<GameConfig>) => void;
   onOpenGarage: (playerId: PlayerId) => void;
   onOpenLeaderboard: () => void;
+  onOpenHowToPlay: () => void;
+  onOpenTrackPreview: () => void;
   onStart: () => void;
   onPauseToggle: () => void;
   onBackToMenu: () => void;
@@ -70,6 +75,8 @@ export function GameOverlay({
   onConfigChange,
   onOpenGarage,
   onOpenLeaderboard,
+  onOpenHowToPlay,
+  onOpenTrackPreview,
   onStart,
   onPauseToggle,
   onBackToMenu,
@@ -93,7 +100,8 @@ export function GameOverlay({
             {hud.countdownDisplay && hud.countdownDisplay > 0 ? hud.countdownDisplay : 'GO!'}
           </div>
           <span className={styles.countdownMeta}>
-            {seasonMeta.icon} Mùa {seasonMeta.label} • {diffSpec.label} • {hud.raceDistance}m
+            {hud.timeOfDay === 'night' ? '🌙 Đêm' : '☀️ Ngày'} • {seasonMeta.icon}{' '}
+            {seasonMeta.label} • {diffSpec.label} • {hud.raceDistance}m
           </span>
         </div>
       </div>
@@ -222,6 +230,11 @@ export function GameOverlay({
                 <span>SFX</span>
               </button>
 
+              <button type="button" onClick={onOpenHowToPlay} className={styles.helpBtn}>
+                <HelpCircle className={styles.btnIconSm} />
+                <span>Cách chơi</span>
+              </button>
+
               <button type="button" onClick={onOpenLeaderboard} className={styles.leaderboardBtn}>
                 <Trophy className={styles.btnIconSm} />
                 <span>Bảng xếp hạng</span>
@@ -287,11 +300,32 @@ export function GameOverlay({
               </div>
               <div className={styles.diffOptionDesc}>
                 Mức <strong>{DIFFICULTY_SPECS[hud.config.difficulty].label}</strong>:{' '}
-                {DIFFICULTY_SPECS[hud.config.difficulty].desc} (áp dụng chung cho cả 1P & 2P)
+                {DIFFICULTY_SPECS[hud.config.difficulty].desc} • Thời tiết:{' '}
+                <strong>{DIFFICULTY_SPECS[hud.config.difficulty].weatherNote}</strong>
               </div>
 
               <div>
-                <div className={styles.fieldLabel}>Mùa / Thời tiết</div>
+                <div className={styles.seasonHeaderRow}>
+                  <span className={styles.fieldLabel}>Mùa / Thời tiết</span>
+                  <div className={styles.timeToggleGroup} role="group" aria-label="Chọn thời điểm Ngày/Đêm">
+                    {TIME_OF_DAY_OPTIONS.map((opt) => {
+                      const active = hud.config.timeOfDay === opt.id;
+                      const activeClass =
+                        opt.id === 'day' ? styles.timeBtnDayActive : styles.timeBtnNightActive;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => onConfigChange({ timeOfDay: opt.id })}
+                          className={`${styles.timeBtn} ${active ? activeClass : ''}`}
+                        >
+                          <span>{opt.icon}</span>
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <div className={styles.grid4}>
                   {SEASONS.map((s) => (
                     <SeasonPreview
@@ -325,6 +359,23 @@ export function GameOverlay({
                   })}
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={onOpenTrackPreview}
+                className={styles.previewTrackBtn}
+              >
+                <span className={styles.previewTrackLeft}>
+                  <Eye className={styles.btnIconSm} />
+                  <span>Xem trước lộ trình</span>
+                </span>
+                <span className={styles.previewTrackSummary}>
+                  {hud.config.raceDistance}m •{' '}
+                  {(SEASONS.find((s) => s.id === hud.config.season) ?? SEASONS[0]).label} •{' '}
+                  {hud.config.timeOfDay === 'night' ? 'Đêm' : 'Ngày'} •{' '}
+                  {DIFFICULTY_SPECS[hud.config.difficulty].label}
+                </span>
+              </button>
             </section>
 
             {/* KHỐI 2: CHẾ ĐỘ & NGƯỜI CHƠI */}
@@ -568,8 +619,9 @@ export function GameOverlay({
         )}
 
         <p className={styles.finishMeta}>
-          {seasonMeta.icon} Mùa {seasonMeta.label} • {DIFFICULTY_SPECS[hud.config.difficulty].label} •{' '}
-          {hud.raceDistance}m • Tổng thời gian: {formatTime(hud.elapsedTime)}
+          {hud.timeOfDay === 'night' ? '🌙 Đêm' : '☀️ Ngày'} • {seasonMeta.icon} Mùa{' '}
+          {seasonMeta.label} • {DIFFICULTY_SPECS[hud.config.difficulty].label} • {hud.raceDistance}m
+          • Tổng thời gian: {formatTime(hud.elapsedTime)}
         </p>
 
         <div className={styles.table}>

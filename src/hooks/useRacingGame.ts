@@ -59,6 +59,31 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
+/**
+ * Always prefer physical `e.code` so Vietnamese IMEs (Unikey/EVKey sending 'đ', 'ă', 'â', etc.)
+ * never break movement or lane switching. Falls back to `e.key` only when `e.code` is empty.
+ */
+function resolveGameKeyCode(e: KeyboardEvent): string {
+  if (e.code) return e.code;
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'ă' || k === 'â') return 'KeyA';
+  if (k === 'd' || k === 'đ') return 'KeyD';
+  if (k === 'w' || k === 'ư') return 'KeyW';
+  if (k === 's') return 'KeyS';
+  if (k === 'arrowleft') return 'ArrowLeft';
+  if (k === 'arrowright') return 'ArrowRight';
+  if (k === 'arrowup') return 'ArrowUp';
+  if (k === 'arrowdown') return 'ArrowDown';
+  return '';
+}
+
+function blurActiveButton(): void {
+  const el = document.activeElement;
+  if (el instanceof HTMLButtonElement) {
+    el.blur();
+  }
+}
+
 export function useRacingGame(isOverlayBlocked = false) {
   const gameStateRef = useRef<GameState>(
     createInitialGameState(undefined, loadSavedConfig()),
@@ -93,7 +118,7 @@ export function useRacingGame(isOverlayBlocked = false) {
   }, []);
 
   const syncBgmWithPhase = useCallback((phase: GameState['phase']) => {
-    if (phase === 'countdown' || phase === 'racing') {
+    if (phase === 'idle' || phase === 'countdown' || phase === 'racing') {
       soundManager.startBgm();
     } else if (phase === 'quiz') {
       soundManager.setBgmDuck(true);
@@ -102,23 +127,33 @@ export function useRacingGame(isOverlayBlocked = false) {
     }
   }, []);
 
-  const handleSetBgmMode = useCallback((mode: BgmMode) => {
-    soundManager.unlock();
-    soundManager.setBgmMode(mode);
-    setBgmMode(mode);
-  }, []);
+  const handleSetBgmMode = useCallback(
+    (mode: BgmMode) => {
+      soundManager.unlock();
+      soundManager.setBgmMode(mode);
+      setBgmMode(mode);
+      if (mode !== 'off') {
+        syncBgmWithPhase(gameStateRef.current.phase);
+      }
+    },
+    [syncBgmWithPhase],
+  );
 
   const handleNextTrack = useCallback(() => {
     soundManager.unlock();
     const next = soundManager.nextTrack();
     setBgmMode(next);
-  }, []);
+    syncBgmWithPhase(gameStateRef.current.phase);
+  }, [syncBgmWithPhase]);
 
   const handleToggleMuteBgm = useCallback(() => {
     soundManager.unlock();
     const next = soundManager.toggleMuteBgm();
     setBgmMode(next);
-  }, []);
+    if (next !== 'off') {
+      syncBgmWithPhase(gameStateRef.current.phase);
+    }
+  }, [syncBgmWithPhase]);
 
   const handleToggleSfx = useCallback(() => {
     soundManager.unlock();
@@ -143,6 +178,7 @@ export function useRacingGame(isOverlayBlocked = false) {
   }, []);
 
   const handleStart = useCallback(() => {
+    blurActiveButton();
     soundManager.unlock();
     startRace(gameStateRef.current);
     syncBgmWithPhase(gameStateRef.current.phase);
@@ -151,6 +187,7 @@ export function useRacingGame(isOverlayBlocked = false) {
   }, [syncBgmWithPhase, syncHudNow]);
 
   const handlePauseToggle = useCallback(() => {
+    blurActiveButton();
     soundManager.unlock();
     togglePause(gameStateRef.current);
     syncBgmWithPhase(gameStateRef.current.phase);
@@ -158,11 +195,12 @@ export function useRacingGame(isOverlayBlocked = false) {
   }, [syncBgmWithPhase, syncHudNow]);
 
   const handleBackToMenu = useCallback(() => {
+    blurActiveButton();
     const currentConfig = { ...gameStateRef.current.config };
     gameStateRef.current = createInitialGameState(undefined, currentConfig);
-    soundManager.stopBgm();
+    syncBgmWithPhase('idle');
     syncHudNow();
-  }, [syncHudNow]);
+  }, [syncBgmWithPhase, syncHudNow]);
 
   const handleAnswerQuiz = useCallback(
     (playerId: PlayerId, choiceIndex: 0 | 1 | 2 | 3) => {
@@ -175,8 +213,24 @@ export function useRacingGame(isOverlayBlocked = false) {
     [syncBgmWithPhase, syncHudNow],
   );
 
+  // Prime Lobby BGM and auto-start on the player's very first pointer/key interaction
   useEffect(() => {
+    soundManager.startBgm();
+
+    const unlockLobbyAudio = () => {
+      soundManager.unlock();
+      const phase = gameStateRef.current.phase;
+      if (phase === 'idle' || phase === 'countdown' || phase === 'racing') {
+        soundManager.startBgm();
+      }
+    };
+
+    window.addEventListener('pointerdown', unlockLobbyAudio, { once: true, passive: true });
+    window.addEventListener('keydown', unlockLobbyAudio, { once: true, passive: true });
+
     return () => {
+      window.removeEventListener('pointerdown', unlockLobbyAudio);
+      window.removeEventListener('keydown', unlockLobbyAudio);
       soundManager.stopBgm();
     };
   }, []);
@@ -194,7 +248,8 @@ export function useRacingGame(isOverlayBlocked = false) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isEditableTarget(e.target)) return;
 
-      if (preventDefaultCodes.has(e.code)) {
+      const code = resolveGameKeyCode(e);
+      if (preventDefaultCodes.has(code)) {
         e.preventDefault();
       }
 
@@ -203,7 +258,7 @@ export function useRacingGame(isOverlayBlocked = false) {
 
       // Split Quiz answer shortcuts: both players can answer independently at any time!
       if (state.phase === 'quiz' && !e.repeat) {
-        const p1Choice = P1_ANSWER_CODES[e.code];
+        const p1Choice = P1_ANSWER_CODES[code];
         if (p1Choice !== undefined && state.activeQuizzes.p1) {
           answerPlayerQuiz(state, 'p1', p1Choice);
           syncBgmWithPhase(state.phase);
@@ -211,7 +266,7 @@ export function useRacingGame(isOverlayBlocked = false) {
           syncHudNow();
           return;
         }
-        const p2Choice = P2_ANSWER_CODES[e.code];
+        const p2Choice = P2_ANSWER_CODES[code];
         if (p2Choice !== undefined && state.activeQuizzes.p2) {
           answerPlayerQuiz(state, 'p2', p2Choice);
           syncBgmWithPhase(state.phase);
@@ -223,9 +278,10 @@ export function useRacingGame(isOverlayBlocked = false) {
       }
 
       if (!e.repeat) {
-        if (e.code === 'Space' || e.code === 'Enter') {
+        if (code === 'Space' || code === 'Enter') {
           if (overlayBlockedRef.current) return;
           if (state.phase === 'idle' || state.phase === 'finished') {
+            blurActiveButton();
             startRace(state);
             syncBgmWithPhase(state.phase);
             soundManager.playEvents(drainSoundEvents(state));
@@ -233,15 +289,17 @@ export function useRacingGame(isOverlayBlocked = false) {
             return;
           }
         }
-        if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (code === 'KeyP' || code === 'Escape') {
           if (state.phase === 'racing' || state.phase === 'paused') {
+            blurActiveButton();
             togglePause(state);
             syncBgmWithPhase(state.phase);
             syncHudNow();
             return;
           }
         }
-        if (e.code === 'KeyR' && state.phase !== 'idle' && state.phase !== 'quiz') {
+        if (code === 'KeyR' && state.phase !== 'idle' && state.phase !== 'quiz') {
+          blurActiveButton();
           startRace(state);
           syncBgmWithPhase(state.phase);
           soundManager.playEvents(drainSoundEvents(state));
@@ -249,30 +307,32 @@ export function useRacingGame(isOverlayBlocked = false) {
           return;
         }
 
-        if (e.code === 'KeyA') shiftPlayerLane(state, 'p1', -1);
-        if (e.code === 'KeyD') shiftPlayerLane(state, 'p1', 1);
+        // Physical key codes avoid Unikey/EVKey blocking A/D or emitting 'đ', 'ă', 'â'
+        if (code === 'KeyA') shiftPlayerLane(state, 'p1', -1);
+        if (code === 'KeyD') shiftPlayerLane(state, 'p1', 1);
 
         if (!state.players.p2.isBot) {
-          if (e.code === 'ArrowLeft') shiftPlayerLane(state, 'p2', -1);
-          if (e.code === 'ArrowRight') shiftPlayerLane(state, 'p2', 1);
+          if (code === 'ArrowLeft') shiftPlayerLane(state, 'p2', -1);
+          if (code === 'ArrowRight') shiftPlayerLane(state, 'p2', 1);
         }
       }
 
-      if (e.code === 'KeyW') setPlayerInput(state, 'p1', 'accelerate', true);
-      if (e.code === 'KeyS') setPlayerInput(state, 'p1', 'brake', true);
+      if (code === 'KeyW') setPlayerInput(state, 'p1', 'accelerate', true);
+      if (code === 'KeyS') setPlayerInput(state, 'p1', 'brake', true);
       if (!state.players.p2.isBot) {
-        if (e.code === 'ArrowUp') setPlayerInput(state, 'p2', 'accelerate', true);
-        if (e.code === 'ArrowDown') setPlayerInput(state, 'p2', 'brake', true);
+        if (code === 'ArrowUp') setPlayerInput(state, 'p2', 'accelerate', true);
+        if (code === 'ArrowDown') setPlayerInput(state, 'p2', 'brake', true);
       }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
+      const code = resolveGameKeyCode(e);
       const state = gameStateRef.current;
-      if (e.code === 'KeyW') setPlayerInput(state, 'p1', 'accelerate', false);
-      if (e.code === 'KeyS') setPlayerInput(state, 'p1', 'brake', false);
+      if (code === 'KeyW') setPlayerInput(state, 'p1', 'accelerate', false);
+      if (code === 'KeyS') setPlayerInput(state, 'p1', 'brake', false);
       if (!state.players.p2.isBot) {
-        if (e.code === 'ArrowUp') setPlayerInput(state, 'p2', 'accelerate', false);
-        if (e.code === 'ArrowDown') setPlayerInput(state, 'p2', 'brake', false);
+        if (code === 'ArrowUp') setPlayerInput(state, 'p2', 'accelerate', false);
+        if (code === 'ArrowDown') setPlayerInput(state, 'p2', 'brake', false);
       }
     };
 
@@ -321,6 +381,8 @@ export function useRacingGame(isOverlayBlocked = false) {
         state.phase,
         state.config.raceDistance,
         state.config.season,
+        state.config.difficulty,
+        state.config.timeOfDay,
       );
     };
 

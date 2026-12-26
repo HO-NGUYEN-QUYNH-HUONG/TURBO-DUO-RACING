@@ -46,6 +46,7 @@ export function loadSavedConfig(): GameConfig {
         parsed.season && VALID_SEASONS.has(parsed.season)
           ? parsed.season
           : DEFAULT_GAME_CONFIG.season,
+      timeOfDay: parsed.timeOfDay === 'night' ? 'night' : 'day',
       p1Name: typeof parsed.p1Name === 'string' ? parsed.p1Name.slice(0, 14) : DEFAULT_GAME_CONFIG.p1Name,
       p2Name: typeof parsed.p2Name === 'string' ? parsed.p2Name.slice(0, 14) : DEFAULT_GAME_CONFIG.p2Name,
       p1Color:

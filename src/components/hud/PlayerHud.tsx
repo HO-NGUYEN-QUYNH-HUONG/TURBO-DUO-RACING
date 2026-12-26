@@ -10,8 +10,8 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
-import { DIFFICULTY_SPECS } from '../game/constants';
-import type { GameDifficulty, PlayerHudSnapshot, RaceDistance } from '../types/game';
+import { DIFFICULTY_SPECS } from '../../game/constants';
+import type { GameDifficulty, PlayerHudSnapshot, RaceDistance } from '../../types/game';
 import styles from './PlayerHud.module.css';
 
 interface PlayerHudProps {

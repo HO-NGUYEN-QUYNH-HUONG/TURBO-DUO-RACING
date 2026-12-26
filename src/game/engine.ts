@@ -37,7 +37,6 @@ import {
   SPEED_TO_KMH,
   TOAST_DURATION_SECONDS,
   TRAFFIC_MIN_START,
-  WINTER_LANE_LERP_SPEED,
 } from './constants';
 import type {
   ActiveEffects,
@@ -56,6 +55,7 @@ import type {
   PlayerHudSnapshot,
   PlayerId,
   PlayerState,
+  QuizQuestion,
   RaceDistance,
 } from '../types/game';
 
@@ -352,6 +352,7 @@ export function togglePause(state: GameState): void {
 export function shiftPlayerLane(state: GameState, id: PlayerId, delta: -1 | 1): void {
   if (state.phase !== 'racing' && state.phase !== 'countdown') return;
   const player = state.players[id];
+  // Instant direction cancel: always update target lane immediately with NO lock timer
   const effectiveDelta = player.effects.scrambledTimer > 0 ? (-delta as -1 | 1) : delta;
   const nextLane = Math.max(0, Math.min(LANE_COUNT - 1, player.lane + effectiveDelta)) as LaneIndex;
   if (nextLane !== player.lane) {
@@ -549,10 +550,31 @@ export function answerPlayerQuiz(
   }
 }
 
+function shuffleQuestionOptions(question: QuizQuestion): QuizQuestion {
+  const indexed = question.options.map((text, idx) => ({
+    text,
+    isCorrect: idx === question.correctIndex,
+  }));
+  // Fisher-Yates shuffle on a fresh copy so the original question bank is never mutated
+  for (let i = indexed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = indexed[i];
+    indexed[i] = indexed[j];
+    indexed[j] = tmp;
+  }
+  const newCorrect = indexed.findIndex((item) => item.isCorrect) as 0 | 1 | 2 | 3;
+  return {
+    ...question,
+    options: [indexed[0].text, indexed[1].text, indexed[2].text, indexed[3].text],
+    correctIndex: newCorrect,
+  };
+}
+
 function triggerHumanQuiz(state: GameState, player: PlayerState): void {
   if (state.activeQuizzes[player.id] !== null) return;
-  const question = pickRandomQuestion(state.config.topicFilter, state.usedQuestionIds);
-  state.usedQuestionIds.push(question.id);
+  const rawQuestion = pickRandomQuestion(state.config.topicFilter, state.usedQuestionIds);
+  state.usedQuestionIds.push(rawQuestion.id);
+  const question = shuffleQuestionOptions(rawQuestion);
   state.activeQuizzes[player.id] = {
     playerId: player.id,
     question,
@@ -708,17 +730,34 @@ function updatePlayerPhysics(
   elapsedTime: number,
 ): boolean {
   const raceDistance = state.config.raceDistance;
+  const diffSpec = DIFFICULTY_SPECS[state.config.difficulty];
   const isWinter = state.config.season === 'winter';
-  const laneLerp = isWinter ? WINTER_LANE_LERP_SPEED : LANE_LERP_SPEED;
-  const steerLerp = isWinter ? 9.5 : 18;
+  const isSpring = state.config.season === 'spring';
+
+  // Difficulty scales winter slipperiness (easy: good grip, medium: light slip, hard: very slippery)
+  const baseLaneLerp = isWinter ? diffSpec.winterLaneLerp : LANE_LERP_SPEED;
+  const steerLerp = isWinter ? Math.max(5.8, diffSpec.winterLaneLerp + 1.2) : 18;
 
   const laneDiff = player.lane - player.visualLane;
+  // Boost responsiveness when counter-steering mid-shift so reversing direction feels instant
+  const isReversingDirection =
+    laneDiff !== 0 &&
+    player.steerAngle !== 0 &&
+    Math.sign(laneDiff) !== Math.sign(player.steerAngle) &&
+    Math.abs(laneDiff) > 0.15;
+  const laneLerp = isReversingDirection ? baseLaneLerp * 1.28 : baseLaneLerp;
   const lerpStep = Math.min(1, laneLerp * dt);
   player.visualLane += laneDiff * lerpStep;
   if (Math.abs(player.lane - player.visualLane) < 0.002) {
     player.visualLane = player.lane;
   }
-  const targetSteer = Math.max(-1, Math.min(1, laneDiff * (isWinter ? 2.35 : 1.9)));
+
+  // Spring strong wind gust only adds subtle visual tilt — never overrides or delays lane commands!
+  const windGust =
+    isSpring && diffSpec.springWindStrength > 0 && Math.abs(laneDiff) < 0.05
+      ? Math.sin(elapsedTime * 3.1) * diffSpec.springWindStrength
+      : 0;
+  const targetSteer = Math.max(-1, Math.min(1, laneDiff * (isWinter ? 2.4 : 1.9) + windGust));
   player.steerAngle += (targetSteer - player.steerAngle) * Math.min(1, steerLerp * dt);
 
   // Timers
@@ -740,7 +779,6 @@ function updatePlayerPhysics(
   }
 
   // Speed dynamics with shared course difficulty scale + Bot balance + Nitro + Slow
-  const diffSpec = DIFFICULTY_SPECS[state.config.difficulty];
   const { accelerate, brake } = player.input;
   const hasNitro = player.effects.nitroTimer > 0;
   const isSlowed = player.effects.slowedTimer > 0;
@@ -797,18 +835,27 @@ function updatePlayerPhysics(
         kind: 'flame',
       });
     }
-  } else if (accelerate && !brake && Math.random() < 0.45) {
-    player.particles.push({
-      x: (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 2),
-      y: 26,
-      vx: (Math.random() - 0.5) * 14,
-      vy: 90 + Math.random() * 50,
-      life: 0.16 + Math.random() * 0.08,
-      maxLife: 0.24,
-      size: 2.5 + Math.random() * 2,
-      color: player.colorLight,
-      kind: 'boost',
-    });
+  } else if (accelerate && !brake) {
+    // Richer throttle feedback: thicker smoke trail + occasional warm exhaust sparks
+    if (Math.random() < 0.72) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const isSpark = Math.random() < 0.38;
+      player.particles.push({
+        x: side * (6 + Math.random() * 2.5),
+        y: 28 + Math.random() * 3,
+        vx: (Math.random() - 0.5) * (isSpark ? 26 : 18),
+        vy: isSpark ? 125 + Math.random() * 65 : 75 + Math.random() * 45,
+        life: isSpark ? 0.14 + Math.random() * 0.08 : 0.32 + Math.random() * 0.18,
+        maxLife: isSpark ? 0.22 : 0.5,
+        size: isSpark ? 2.4 + Math.random() * 1.8 : 4.2 + Math.random() * 3.8,
+        color: isSpark
+          ? Math.random() < 0.5
+            ? '#fde047'
+            : '#fb923c'
+          : 'rgba(226, 232, 240, 0.45)',
+        kind: isSpark ? 'boost' : 'smoke',
+      });
+    }
   }
 
   // Obstacles & Collisions
@@ -1042,6 +1089,7 @@ export function buildHudSnapshot(state: GameState): GameHudSnapshot {
     config: { ...state.config },
     raceDistance: state.config.raceDistance,
     season: state.config.season,
+    timeOfDay: state.config.timeOfDay,
     countdownDisplay,
     elapsedTime: state.elapsedTime,
     winner: state.winner,

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Clock, HelpCircle, Sparkles } from 'lucide-react';
-import { SCRAMBLED_DURATION_SECONDS, TOPIC_LABELS } from '../game/constants';
-import type { ActiveQuiz, PlayerId } from '../types/game';
+import { SCRAMBLED_DURATION_SECONDS, TOPIC_LABELS } from '../../game/constants';
+import type { ActiveQuiz, PlayerId } from '../../types/game';
 import styles from './QuizModal.module.css';
 
 interface QuizModalProps {

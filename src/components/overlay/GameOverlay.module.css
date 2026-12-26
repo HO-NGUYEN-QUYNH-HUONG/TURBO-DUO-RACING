@@ -310,6 +310,66 @@
   color: #ffffff;
 }
 
+.helpBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  border-radius: var(--radius-lg);
+  background-color: rgba(8, 47, 73, 0.55);
+  font-size: 12px;
+  font-weight: 800;
+  color: #bae6fd;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.helpBtn:hover {
+  background-color: rgba(12, 74, 110, 0.78);
+  transform: translateY(-1px);
+}
+
+.previewTrackBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: var(--radius-lg);
+  background-color: rgba(8, 47, 73, 0.45);
+  font-size: 12px;
+  font-weight: 800;
+  color: #e0f2fe;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.previewTrackBtn:hover {
+  border-color: var(--accent-sky);
+  background-color: rgba(12, 74, 110, 0.65);
+  transform: translateY(-1px);
+}
+
+.previewTrackLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+
+.previewTrackSummary {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fef08a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .leaderboardBtn {
   display: inline-flex;
   align-items: center;
@@ -454,6 +514,57 @@
   letter-spacing: 0.04em;
   color: #ffffff;
   text-transform: uppercase;
+}
+
+.seasonHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.seasonHeaderRow .fieldLabel {
+  margin-bottom: 0;
+}
+
+.timeToggleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-slate-900);
+}
+
+.timeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: none;
+  border-radius: 6px;
+  background-color: transparent;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.timeBtn:hover {
+  color: var(--text-secondary);
+}
+
+.timeBtnDayActive {
+  background-color: rgba(251, 191, 36, 0.24);
+  color: #fef08a;
+}
+
+.timeBtnNightActive {
+  background-color: rgba(99, 102, 241, 0.35);
+  color: #e0e7ff;
 }
 
 .fieldLabel {

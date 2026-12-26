@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Trash2, Trophy, X } from 'lucide-react';
-import { CAR_MODELS, DIFFICULTY_SPECS, RACE_DISTANCES } from '../game/constants';
-import type { LeaderboardEntry, RaceDistance } from '../types/game';
-import { CarThumbnail } from './CarThumbnail';
+import { CAR_MODELS, DIFFICULTY_SPECS, RACE_DISTANCES } from '../../game/constants';
+import type { LeaderboardEntry, RaceDistance } from '../../types/game';
+import { CarThumbnail } from '../overlay/CarThumbnail';
 import styles from './LeaderboardModal.module.css';
 
 interface LeaderboardModalProps {

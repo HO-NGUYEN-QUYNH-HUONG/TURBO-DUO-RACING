@@ -9,9 +9,9 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { SEASONS } from '../game/constants';
-import { BGM_TRACK_MAP } from '../game/soundManager';
-import type { BgmMode, GameHudSnapshot } from '../types/game';
+import { SEASONS } from '../../game/constants';
+import { BGM_TRACK_MAP } from '../../game/soundManager';
+import type { BgmMode, GameHudSnapshot } from '../../types/game';
 import styles from './CenterProgressBar.module.css';
 
 interface CenterProgressBarProps {
@@ -74,7 +74,7 @@ export function CenterProgressBar({
       <div className={styles.topGroup}>
         <div className={styles.infoBox}>
           <div className={styles.infoLabel}>
-            {seasonMeta.icon} {seasonMeta.label}
+            {hud.timeOfDay === 'night' ? '🌙' : '☀️'} {seasonMeta.icon} {seasonMeta.label}
           </div>
           <div className={styles.timerValue}>{formatTime(hud.elapsedTime)}</div>
         </div>

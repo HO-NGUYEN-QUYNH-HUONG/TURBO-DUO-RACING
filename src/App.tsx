@@ -1,18 +1,25 @@
 import { useState } from 'react';
 import styles from './App.module.css';
-import { CenterProgressBar } from './components/CenterProgressBar';
-import { GameOverlay } from './components/GameOverlay';
-import { GarageModal } from './components/GarageModal';
-import { LeaderboardModal } from './components/LeaderboardModal';
-import { PlayerHud } from './components/PlayerHud';
-import { QuizModal } from './components/QuizModal';
-import { TrackCanvas } from './components/TrackCanvas';
+import { CenterProgressBar } from './components/hud/CenterProgressBar';
+import { PlayerHud } from './components/hud/PlayerHud';
+import { GarageModal } from './components/modals/GarageModal';
+import { HowToPlayModal } from './components/modals/HowToPlayModal';
+import { LeaderboardModal } from './components/modals/LeaderboardModal';
+import { QuizModal } from './components/modals/QuizModal';
+import { TrackPreviewModal } from './components/modals/TrackPreviewModal';
+import { GameOverlay } from './components/overlay/GameOverlay';
+import { TrackCanvas } from './components/track/TrackCanvas';
 import { useRacingGame } from './hooks/useRacingGame';
 import type { PlayerId } from './types/game';
 
 function App() {
   const [garagePlayer, setGaragePlayer] = useState<PlayerId | null>(null);
   const [showLeaderboard, setShowLeaderboard] = useState<boolean>(false);
+  const [showHowToPlay, setShowHowToPlay] = useState<boolean>(false);
+  const [showTrackPreview, setShowTrackPreview] = useState<boolean>(false);
+
+  const isModalOpen =
+    garagePlayer !== null || showLeaderboard || showHowToPlay || showTrackPreview;
 
   const {
     hud,
@@ -30,7 +37,7 @@ function App() {
     handleToggleMuteBgm,
     handleToggleSfx,
     handleClearLeaderboard,
-  } = useRacingGame(garagePlayer !== null || showLeaderboard);
+  } = useRacingGame(isModalOpen);
 
   const showKeyHint = hud.phase === 'countdown' || (hud.phase === 'racing' && hud.elapsedTime < 6);
   const isQuizPhase = hud.phase === 'quiz';
@@ -98,6 +105,8 @@ function App() {
         onConfigChange={handleConfigChange}
         onOpenGarage={(id) => setGaragePlayer(id)}
         onOpenLeaderboard={() => setShowLeaderboard(true)}
+        onOpenHowToPlay={() => setShowHowToPlay(true)}
+        onOpenTrackPreview={() => setShowTrackPreview(true)}
         onStart={handleStart}
         onPauseToggle={handlePauseToggle}
         onBackToMenu={handleBackToMenu}
@@ -130,6 +139,19 @@ function App() {
           entries={leaderboard}
           onClear={handleClearLeaderboard}
           onClose={() => setShowLeaderboard(false)}
+        />
+      )}
+
+      {/* How to Play Modal */}
+      {showHowToPlay && (
+        <HowToPlayModal onClose={() => setShowHowToPlay(false)} />
+      )}
+
+      {/* Live Track & Weather Preview Modal */}
+      {hud.phase === 'idle' && showTrackPreview && (
+        <TrackPreviewModal
+          config={hud.config}
+          onClose={() => setShowTrackPreview(false)}
         />
       )}
     </main>

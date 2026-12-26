@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import type { CanvasHandle } from '../hooks/useRacingGame';
-import type { PlayerId } from '../types/game';
+import type { CanvasHandle } from '../../hooks/useRacingGame';
+import type { PlayerId } from '../../types/game';
 import styles from './TrackCanvas.module.css';
 
 interface TrackCanvasProps {

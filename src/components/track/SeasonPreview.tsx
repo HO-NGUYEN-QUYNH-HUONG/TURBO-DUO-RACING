@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Season } from '../types/game';
+import type { Season } from '../../types/game';
 import styles from './SeasonPreview.module.css';
 
 interface SeasonPreviewProps {
