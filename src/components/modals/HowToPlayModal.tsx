@@ -1,10 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Gamepad2,
+  Hand,
   HelpCircle,
   Map as MapIcon,
+  Monitor,
   Shield,
   Shuffle,
+  Smartphone,
   Snowflake,
   X,
   Zap,
@@ -21,7 +24,17 @@ interface HowToPlayModalProps {
   onClose: () => void;
 }
 
+type GuideTab = 'desktop' | 'mobile';
+
+function detectInitialTab(): GuideTab {
+  if (typeof window === 'undefined') return 'desktop';
+  const isTouch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  return isTouch || window.innerWidth < 768 ? 'mobile' : 'desktop';
+}
+
 export function HowToPlayModal({ onClose }: HowToPlayModalProps) {
+  const [activeTab, setActiveTab] = useState<GuideTab>(() => detectInitialTab());
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -40,7 +53,7 @@ export function HowToPlayModal({ onClose }: HowToPlayModalProps) {
             </span>
             <div>
               <h2 className={styles.title}>Cách chơi Turbo Duo</h2>
-              <p className={styles.subtitle}>Nắm nhanh luật đua, phím tắt và cơ chế Hộp Bí Ẩn</p>
+              <p className={styles.subtitle}>Nắm nhanh luật đua, điều khiển và cơ chế Hộp Bí Ẩn</p>
             </div>
           </div>
 
@@ -49,69 +62,150 @@ export function HowToPlayModal({ onClose }: HowToPlayModalProps) {
           </button>
         </div>
 
+        {/* Device Guide Tabs */}
+        <div className={styles.tabsRow} role="tablist" aria-label="Chọn nền tảng điều khiển">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'desktop'}
+            onClick={() => setActiveTab('desktop')}
+            className={`${styles.tabBtn} ${activeTab === 'desktop' ? styles.tabBtnActive : ''}`}
+          >
+            <Monitor className={styles.tabIcon} />
+            <span>Máy tính (Web)</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'mobile'}
+            onClick={() => setActiveTab('mobile')}
+            className={`${styles.tabBtn} ${activeTab === 'mobile' ? styles.tabBtnActive : ''}`}
+          >
+            <Smartphone className={styles.tabIcon} />
+            <span>Điện thoại (App / Touch)</span>
+          </button>
+        </div>
+
         <div className={styles.scrollBody}>
-          {/* Section 1: Objective & Controls */}
-          <section className={styles.card}>
-            <div className={styles.cardHeader}>
-              <span className={styles.cardIconBlue}>
-                <Gamepad2 className={styles.smallIcon} />
-              </span>
-              <h3 className={styles.cardTitle}>1. Mục tiêu & Điều khiển</h3>
-            </div>
+          {/* Section 1: Controls by Selected Tab */}
+          {activeTab === 'desktop' ? (
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <span className={styles.cardIconBlue}>
+                  <Gamepad2 className={styles.smallIcon} />
+                </span>
+                <h3 className={styles.cardTitle}>1. Điều khiển trên Máy tính (Bàn phím)</h3>
+              </div>
 
-            <div className={styles.twoCol}>
-              <div className={styles.controlBox}>
-                <div className={styles.controlTitleP1}>P1 • Nửa màn hình trái</div>
-                <div className={styles.controlList}>
-                  <div className={styles.controlRow}>
-                    <span>Chuyển làn trái / phải</span>
-                    <span>
-                      <kbd className={styles.kbd}>A</kbd> <kbd className={styles.kbd}>D</kbd>
-                    </span>
+              <div className={styles.twoCol}>
+                <div className={styles.controlBox}>
+                  <div className={styles.controlTitleP1}>P1 • Nửa màn hình trái</div>
+                  <div className={styles.controlList}>
+                    <div className={styles.controlRow}>
+                      <span>Chuyển làn trái / phải</span>
+                      <span>
+                        <kbd className={styles.kbd}>A</kbd> <kbd className={styles.kbd}>D</kbd>
+                      </span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span>Tăng tốc / Phanh</span>
+                      <span>
+                        <kbd className={styles.kbd}>W</kbd> <kbd className={styles.kbd}>S</kbd>
+                      </span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span>Trả lời câu hỏi nhanh</span>
+                      <kbd className={styles.kbdAmber}>1 2 3 4</kbd>
+                    </div>
                   </div>
-                  <div className={styles.controlRow}>
-                    <span>Tăng tốc / Phanh</span>
-                    <span>
-                      <kbd className={styles.kbd}>W</kbd> <kbd className={styles.kbd}>S</kbd>
-                    </span>
-                  </div>
-                  <div className={styles.controlRow}>
-                    <span>Trả lời câu hỏi nhanh</span>
-                    <kbd className={styles.kbdAmber}>1 2 3 4</kbd>
+                </div>
+
+                <div className={styles.controlBox}>
+                  <div className={styles.controlTitleP2}>P2 • Nửa màn hình phải (2P)</div>
+                  <div className={styles.controlList}>
+                    <div className={styles.controlRow}>
+                      <span>Chuyển làn trái / phải</span>
+                      <span>
+                        <kbd className={styles.kbd}>←</kbd> <kbd className={styles.kbd}>→</kbd>
+                      </span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span>Tăng tốc / Phanh</span>
+                      <span>
+                        <kbd className={styles.kbd}>↑</kbd> <kbd className={styles.kbd}>↓</kbd>
+                      </span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span>Trả lời câu hỏi nhanh</span>
+                      <kbd className={styles.kbdAmber}>J K L ;</kbd>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className={styles.controlBox}>
-                <div className={styles.controlTitleP2}>P2 • Nửa màn hình phải (2P)</div>
-                <div className={styles.controlList}>
-                  <div className={styles.controlRow}>
-                    <span>Chuyển làn trái / phải</span>
-                    <span>
-                      <kbd className={styles.kbd}>←</kbd> <kbd className={styles.kbd}>→</kbd>
-                    </span>
+              <p className={styles.tipLine}>
+                Phím tắt nhanh: <kbd className={styles.kbd}>Space</kbd> /{' '}
+                <kbd className={styles.kbd}>Enter</kbd> bắt đầu hoặc đua lại •{' '}
+                <kbd className={styles.kbd}>P</kbd> / <kbd className={styles.kbd}>Esc</kbd> tạm
+                dừng • <kbd className={styles.kbd}>R</kbd> chơi lại từ đầu. Giữ ga sẽ phun tia lửa
+                ống xả nhỏ &amp; vệt gió dọc thân xe.
+              </p>
+            </section>
+          ) : (
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <span className={styles.cardIconBlue}>
+                  <Hand className={styles.smallIcon} />
+                </span>
+                <h3 className={styles.cardTitle}>1. Điều khiển trên Điện thoại (Cảm ứng)</h3>
+              </div>
+
+              <div className={styles.twoCol}>
+                <div className={styles.controlBox}>
+                  <div className={styles.controlTitleP1}>Vuốt trực tiếp trên làn đua</div>
+                  <div className={styles.controlList}>
+                    <div className={styles.controlRow}>
+                      <span>Chuyển làn</span>
+                      <span className={styles.touchChip}>Vuốt Trái / Phải</span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span>Tăng tốc</span>
+                      <span className={styles.touchChip}>Vuốt giữ Lên</span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span>Giảm tốc / Phanh</span>
+                      <span className={styles.touchChip}>Vuốt giữ Xuống</span>
+                    </div>
                   </div>
-                  <div className={styles.controlRow}>
-                    <span>Tăng tốc / Phanh</span>
-                    <span>
-                      <kbd className={styles.kbd}>↑</kbd> <kbd className={styles.kbd}>↓</kbd>
-                    </span>
-                  </div>
-                  <div className={styles.controlRow}>
-                    <span>Trả lời câu hỏi nhanh</span>
-                    <kbd className={styles.kbdAmber}>J K L ;</kbd>
+                </div>
+
+                <div className={styles.controlBox}>
+                  <div className={styles.controlTitleP2}>Nút cảm ứng & Hộp Bí Ẩn</div>
+                  <div className={styles.controlList}>
+                    <div className={styles.controlRow}>
+                      <span>Cụm nút ảo góc dưới</span>
+                      <span className={styles.touchChip}>◄ ► ▲ ▼</span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span>Trả lời câu hỏi</span>
+                      <span className={styles.touchChipAmber}>Chạm đáp án</span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span>2 người chơi cùng lúc</span>
+                      <span className={styles.touchChip}>Đa chạm độc lập</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <p className={styles.tipLine}>
-              Vượt qua xe cản để cán đích trước đối thủ. Phím chung:{' '}
-              <kbd className={styles.kbd}>P</kbd> / <kbd className={styles.kbd}>Esc</kbd> tạm dừng,{' '}
-              <kbd className={styles.kbd}>R</kbd> đua lại nhanh. Giữ ga sẽ phun lửa ống xả nhỏ &amp;
-              vệt gió để nhận biết tốc độ tăng.
-            </p>
-          </section>
+              <p className={styles.tipLine}>
+                <strong>Cài đặt như App (PWA):</strong> Trên <strong>iOS Safari</strong> bấm{' '}
+                <em>Chia sẻ → Thêm vào MH chính</em>; trên <strong>Android Chrome</strong> bấm{' '}
+                <em>Menu (⋮) → Cài đặt ứng dụng</em> để chơi toàn màn hình mượt nhất.
+              </p>
+            </section>
+          )}
 
           {/* Section 2: Mystery Box */}
           <section className={styles.card}>
@@ -128,7 +222,9 @@ export function HowToPlayModal({ onClose }: HowToPlayModalProps) {
               <div className={`${styles.effectItem} ${styles.effectNitro}`}>
                 <Zap className={styles.iconNitro} />
                 <div>
-                  <div className={styles.effectTitle}>Đúng → Nitro x1.8 ({BUFF_DURATION_SECONDS}s)</div>
+                  <div className={styles.effectTitle}>
+                    Đúng → Nitro x1.8 ({BUFF_DURATION_SECONDS}s)
+                  </div>
                   <div>Tăng tốc bùng nổ, phụt lửa kép sau đuôi xe và đường tốc độ vàng.</div>
                 </div>
               </div>
@@ -157,7 +253,7 @@ export function HowToPlayModal({ onClose }: HowToPlayModalProps) {
                   <div className={styles.effectTitle}>
                     Sai / Hết giờ → Nhiễu sóng ({SCRAMBLED_DURATION_SECONDS}s)
                   </div>
-                  <div>Đảo ngược phím Trái ↔ Phải kèm cảnh báo nhấp nháy ngay trên đầu xe.</div>
+                  <div>Đảo ngược điều khiển Trái ↔ Phải kèm cảnh báo nhấp nháy ngay trên đầu xe.</div>
                 </div>
               </div>
             </div>

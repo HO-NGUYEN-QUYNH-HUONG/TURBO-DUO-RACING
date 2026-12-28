@@ -19,16 +19,9 @@ interface PlayerHudProps {
   raceDistance: RaceDistance;
   showKeyHint: boolean;
   difficulty?: GameDifficulty;
-  compactBotStrip?: boolean;
 }
 
-export function PlayerHud({
-  player,
-  raceDistance,
-  showKeyHint,
-  difficulty,
-  compactBotStrip = false,
-}: PlayerHudProps) {
+export function PlayerHud({ player, raceDistance, showKeyHint, difficulty }: PlayerHudProps) {
   const isP1 = player.id === 'p1';
   const remainingMeters = Math.max(0, Math.ceil(raceDistance - player.distance));
   const { nitroTimer, shieldTimer, slowedTimer, scrambledTimer } = player.effects;
@@ -52,18 +45,7 @@ export function PlayerHud({
   } as CSSProperties;
 
   return (
-    <div
-      className={`${styles.hud} ${compactBotStrip ? styles.hudBotStrip : ''}`}
-      style={hudVars}
-    >
-      {/* Ultra-compact badge shown only on narrow 1P mobile portrait Bot strip */}
-      {compactBotStrip && (
-        <div className={styles.botStripBadge}>
-          <Bot className={styles.badgeIcon} />
-          <span>BOT</span>
-          {player.botSolvingQuiz && <HelpCircle className={styles.iconSm} />}
-        </div>
-      )}
+    <div className={styles.hud} style={hudVars}>
       <div className={styles.topRow}>
         {/* Player Badge & Distance */}
         <div className={styles.playerCard}>

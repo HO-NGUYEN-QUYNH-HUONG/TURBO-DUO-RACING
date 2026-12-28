@@ -1406,12 +1406,12 @@ export function renderPlayerViewport(
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Subtle colored border glow for active Nitro / Scrambled
-  if (player.effects.nitroTimer > 0) {
+  // Subtle colored border glow for active Nitro / Scrambled (disabled in preview to avoid flashes)
+  if (!isPreview && player.effects.nitroTimer > 0) {
     ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
     ctx.lineWidth = 6;
     ctx.strokeRect(3, 3, width - 6, height - 6);
-  } else if (player.effects.scrambledTimer > 0) {
+  } else if (!isPreview && player.effects.scrambledTimer > 0) {
     const pulse = 0.3 + 0.3 * Math.sin(elapsedTime * 18);
     ctx.strokeStyle = `rgba(192, 132, 252, ${pulse})`;
     ctx.lineWidth = 6;

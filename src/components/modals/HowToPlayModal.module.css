@@ -94,6 +94,71 @@
   height: 16px;
 }
 
+.tabsRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-card);
+}
+
+.tabBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background-color: transparent;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tabBtn:hover {
+  color: var(--text-heading);
+  background-color: var(--bg-ghost-hover);
+}
+
+.tabBtnActive {
+  border-color: var(--help-border);
+  background-color: var(--help-bg);
+  color: var(--help-text);
+}
+
+.tabIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.touchChip {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background-color: var(--bg-slate-800);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-heading);
+  white-space: nowrap;
+}
+
+.touchChipAmber {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background-color: var(--key-amber-bg);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--key-amber-text);
+  white-space: nowrap;
+}
+
 .scrollBody {
   display: grid;
   flex: 1;

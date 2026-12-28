@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Smartphone, X } from 'lucide-react';
 import styles from './App.module.css';
 import { CenterProgressBar } from './components/hud/CenterProgressBar';
 import { PlayerHud } from './components/hud/PlayerHud';
@@ -21,7 +20,6 @@ function App() {
   const [showLeaderboard, setShowLeaderboard] = useState<boolean>(false);
   const [showHowToPlay, setShowHowToPlay] = useState<boolean>(false);
   const [showTrackPreview, setShowTrackPreview] = useState<boolean>(false);
-  const [hideRotateBanner, setHideRotateBanner] = useState<boolean>(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', uiTheme);
@@ -61,30 +59,11 @@ function App() {
   const showKeyHint = hud.phase === 'countdown' || (hud.phase === 'racing' && hud.elapsedTime < 6);
   const isQuizPhase = hud.phase === 'quiz';
   const isTouchActive = hud.phase === 'countdown' || hud.phase === 'racing';
-  const is1P = hud.config.mode === '1p';
 
   return (
-    <main className={`${styles.app} ${is1P ? styles.mode1P : styles.mode2P}`}>
-      {/* Portrait Mobile Orientation Suggestion Banner (dismissible) */}
-      {!hideRotateBanner && (
-        <div className={styles.rotateBanner} role="status">
-          <span className={styles.rotateText}>
-            <Smartphone className={styles.rotateIcon} />
-            Xoay ngang điện thoại để có trải nghiệm đua tốt nhất
-          </span>
-          <button
-            type="button"
-            onClick={() => setHideRotateBanner(true)}
-            className={styles.rotateCloseBtn}
-            aria-label="Đóng gợi ý xoay màn hình"
-          >
-            <X className={styles.rotateCloseIcon} />
-          </button>
-        </div>
-      )}
-
-      {/* Player 1 Viewport (Left) + Touch/Swipe Controls + Scoped Split Quiz Modal */}
-      <section className={`${styles.viewport} ${styles.p1Viewport}`}>
+    <main className={styles.app}>
+      {/* Player 1 Viewport (Left — balanced 50%) */}
+      <section className={styles.viewport}>
         <TrackCanvas
           playerId="p1"
           registerCanvas={registerCanvas}
@@ -128,8 +107,8 @@ function App() {
         onToggleSfx={handleToggleSfx}
       />
 
-      {/* Player 2 / BOT Viewport (Right) + Touch/Swipe (2P only) + Scoped Split Quiz Modal */}
-      <section className={`${styles.viewport} ${styles.p2Viewport}`}>
+      {/* Player 2 / BOT Viewport (Right — balanced 50%) */}
+      <section className={styles.viewport}>
         <TrackCanvas
           playerId="p2"
           registerCanvas={registerCanvas}
@@ -142,7 +121,6 @@ function App() {
           raceDistance={hud.raceDistance}
           showKeyHint={showKeyHint}
           difficulty={hud.config.difficulty}
-          compactBotStrip={hud.p2.isBot}
         />
         {!hud.p2.isBot && (
           <TouchControls

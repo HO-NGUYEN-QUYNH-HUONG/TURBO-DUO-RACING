@@ -49,6 +49,7 @@ function buildDemoState(config: GameConfig, startMeter = 0): GameState {
 }
 
 export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const demoStateRef = useRef<GameState>(buildDemoState(config, 0));
   const pausedRef = useRef<boolean>(false);
@@ -113,30 +114,40 @@ export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
   };
 
   useEffect(() => {
+    const stage = stageRef.current;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!stage || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let rafId = 0;
     let lastTime = performance.now();
     let lastUiUpdate = 0;
+    let cachedPixelW = 0;
+    let cachedPixelH = 0;
+    let dims = { width: 260, height: 220, dpr: Math.min(window.devicePixelRatio || 1, 2) };
 
-    const resize = () => {
+    const syncCanvasSize = () => {
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(260, Math.floor(rect.width));
       const height = Math.max(220, Math.floor(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      return { width, height, dpr };
+      const nextPixelW = Math.floor(width * dpr);
+      const nextPixelH = Math.floor(height * dpr);
+
+      // Only reallocate GPU backing buffer when pixel dimensions actually change (fixes mobile flicker)
+      if (nextPixelW !== cachedPixelW || nextPixelH !== cachedPixelH) {
+        cachedPixelW = nextPixelW;
+        cachedPixelH = nextPixelH;
+        canvas.width = nextPixelW;
+        canvas.height = nextPixelH;
+      }
+      dims = { width, height, dpr };
     };
 
-    let dims = resize();
-    const observer = new ResizeObserver(() => {
-      dims = resize();
-    });
-    observer.observe(canvas);
+    syncCanvasSize();
+    const observer = new ResizeObserver(syncCanvasSize);
+    observer.observe(stage);
 
     const frame = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -232,7 +243,7 @@ export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
           </button>
         </div>
 
-        <div className={styles.stageWrap}>
+        <div ref={stageRef} className={styles.stageWrap}>
           <canvas
             ref={canvasRef}
             className={`${styles.canvas} ${transitioning ? styles.canvasTransition : ''}`}

@@ -36,18 +36,34 @@ export function TrackCanvas({
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
+    let cachedPixelW = 0;
+    let cachedPixelH = 0;
+    let cachedCssW = 0;
+    let cachedCssH = 0;
+
     const updateSize = () => {
       const rect = container.getBoundingClientRect();
       const width = Math.max(1, Math.floor(rect.width));
       const height = Math.max(1, Math.floor(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextPixelW = Math.floor(width * dpr);
+      const nextPixelH = Math.floor(height * dpr);
 
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      // Avoid clearing/reallocating canvas buffer unless integer dimensions actually changed
+      if (nextPixelW !== cachedPixelW || nextPixelH !== cachedPixelH) {
+        cachedPixelW = nextPixelW;
+        cachedPixelH = nextPixelH;
+        canvas.width = nextPixelW;
+        canvas.height = nextPixelH;
+      }
 
-      registerCanvas(playerId, { canvas, width, height });
+      if (width !== cachedCssW || height !== cachedCssH) {
+        cachedCssW = width;
+        cachedCssH = height;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        registerCanvas(playerId, { canvas, width, height });
+      }
     };
 
     updateSize();
