@@ -1,6 +1,6 @@
 # Turbo Duo — Game Đua Xe 2 Người Chia Đôi Màn Hình & Giải Đố Nhanh
 
-**Turbo Duo** là tựa game đua xe đối kháng góc nhìn từ trên xuống (`2D Top-Down Split-Screen`) kết hợp cơ chế giải đố nhanh qua **Hộp Bí Ẩn** (`Mystery Box`), **Gara độ xe xoay 360° phối cảnh 2.5D**, **đường đua 4 mùa & chế độ Ngày/Đêm**, **địa hình biến hóa theo cự ly**, **phòng xem trước lộ trình trực tiếp**, **Playlist 4 nhạc nền gốc (Web Audio API)** và **Bảng xếp hạng Top 10** lưu trên `localStorage`.
+**Turbo Duo** là tựa game đua xe đối kháng góc nhìn từ trên xuống (`2D Top-Down Split-Screen`) kết hợp cơ chế giải đố nhanh qua **Hộp Bí Ẩn** (`Mystery Box`), **Gara độ xe xoay 360° phối cảnh 2.5D**, **đường đua 4 mùa & chế độ Ngày/Đêm**, **địa hình biến hóa theo cự ly**, **phòng xem trước lộ trình trực tiếp**, **Giao diện Sáng / Tối (`Light / Dark UI Theme`)**, **thiết kế Responsive đa thiết bị**, **Playlist 4 nhạc nền gốc (Web Audio API)** và **Bảng xếp hạng Top 10** lưu trên `localStorage`.
 
 Toàn bộ đồ họa xe, đường đua, hiệu ứng thời tiết, tia lửa và âm thanh đều được sinh bằng mã nguồn (`procedural`) — không phụ thuộc bất kỳ file ảnh hay `.mp3` bên ngoài nào.
 
@@ -15,23 +15,9 @@ Toàn bộ đồ họa xe, đường đua, hiệu ứng thời tiết, tia lửa
 | **Giao diện & Icon** | React `^19.3.1`, React DOM `^19.3.1`, Lucide React `^1.96.0` |
 | **Ngôn ngữ & Build** | TypeScript `~6.0.3`, Vite `^8.4.5` (`@vitejs/plugin-react ^6.3.1`), ESLint `^10.17.0` |
 | **Đồ họa (Render)** | HTML5 Canvas 2D (hỗ trợ `HiDPI / devicePixelRatio`, vòng lặp `requestAnimationFrame` `60fps`) |
-| **Định kiểu (Styling)** | CSS Modules thuần (`*.module.css`) + biến màu dùng chung (`:root` CSS Variables) |
+| **Định kiểu (Styling)** | CSS Modules thuần (`*.module.css`) + CSS Variables (`:root` / `:root[data-theme='light']`) |
 | **Âm thanh (Audio)** | Web Audio API (tự tổng hợp 4 bài nhạc nền & toàn bộ hiệu ứng `SFX`) |
-| **Lưu trữ (Storage)** | Trình duyệt `localStorage` (tự lưu cấu hình, tùy chọn âm thanh & Top 10 kỷ lục) |
-
----
-
-## Ảnh chụp màn hình (Screenshots)
-
-> *Khu vực chừa sẵn để bạn chèn ảnh chụp màn hình hoặc GIF thực tế sau:*
-
-| Trang chủ & Cài đặt đường đua | Gara độ xe xoay 360° (2.5D) |
-| :---: | :---: |
-| ![Trang chủ](docs/screenshots/home.png) | ![Gara 360](docs/screenshots/garage.png) |
-
-| Đua xe Ngày / Đêm & 4 mùa | Xem trước lộ trình & Split Quiz |
-| :---: | :---: |
-| ![Đường đua](docs/screenshots/gameplay.png) | ![Preview & Quiz](docs/screenshots/preview-quiz.png) |
+| **Lưu trữ (Storage)** | Trình duyệt `localStorage` (tự lưu cấu hình, giao diện Sáng/Tối, âm thanh & Top 10 kỷ lục) |
 
 ---
 
@@ -50,10 +36,18 @@ Toàn bộ đồ họa xe, đường đua, hiệu ứng thời tiết, tia lửa
   - **🍂 Mùa Thu:** Lá vàng/cam bay thưa (Dễ) → gió lá bay mạnh (Vừa) → bão lá & mưa lớn kèm chớp nhẹ (Khó).
   - **❄️ Mùa Đông:** Lề đường tuyết phủ, cây thông nhiều tầng phủ tuyết; độ trơn khi chuyển làn tăng theo độ khó (`winterLaneLerp`: `11.8` → `8.2` → `5.4`), mức Khó có bão tuyết dày & sương mù giảm tầm nhìn.
   - **☀️ Ngày / 🌙 Đêm:** Chế độ Đêm phủ lớp ánh sáng xanh tối lên đường đua, tự động bật **đèn pha chiếu sáng hình nón (`headlight beams`)** cho cả xe người chơi lẫn xe cản đường và tăng quầng phát sáng của Hộp Bí Ẩn *(tùy chọn được lưu trong `localStorage`)*.
-- **Xem trước lộ trình trực tiếp (`Track & Weather Preview Modal`) & Modal Cách chơi:**
+- **Giao diện Sáng / Tối (`Light / Dark UI Theme`) tách biệt với Ngày / Đêm đường đua:**
+  - Nút **`Giao diện: Tối / Sáng`** ngay trên thanh công cụ Trang chủ, lưu độc lập qua `turbo_duo_theme_v1` trên `localStorage`.
+  - Đồng bộ toàn bộ Trang chủ, 5 Modal (`Cách chơi`, `Bảng xếp hạng`, `Gara`, `Xem trước lộ trình`, `Split Quiz`), `PlayerHud` và `CenterProgressBar` bằng hệ biến ngữ nghĩa CSS Variables (`:root` / `:root[data-theme='light']`), **không làm ảnh hưởng** bối cảnh `Ngày / Đêm` của đường đua Canvas.
+- **Xem trước lộ trình trực tiếp sắc nét (`Track & Weather Preview Modal`) & Modal Cách chơi:**
   - Nút **`Xem trước lộ trình`** nằm ngay trong thẻ *1. Cài đặt Đường đua* kèm tóm tắt cấu hình đang chọn (ví dụ: `1000m • Xuân • Đêm • Dễ`).
-  - Tái sử dụng trực tiếp bộ render của `renderer.ts` và AI tự lái của `engine.ts` để chạy demo sống động, có nút **Tạm dừng / Tiếp tục**, **thanh kéo tua cự ly** và các **nút nhảy nhanh** (`0m`, `1000m`, `2000m`, `Đích`).
-  - Nút **`Cách chơi`** nằm cạnh nút **`Bảng xếp hạng`** mở Modal trực quan chia thẻ theo 3 mục (Điều khiển, Cơ chế Hộp Bí Ẩn, Yếu tố đường đua & Thời tiết).
+  - Tái sử dụng trực tiếp bộ render của `renderer.ts` (với cờ `isPreview = true`) và AI tự lái của `engine.ts` để chạy demo mượt mà ở `60fps`, **loại bỏ hoàn toàn các vệt sọc ngang/nhiễu nháy/chớp sáng** gây mỏi mắt trên khung nhỏ.
+  - Có nút **Tạm dừng / Tiếp tục**, **thanh kéo tua cự ly**, các **nút nhảy nhanh** (`0m`, `1000m`, `2000m`, `Đích`) kèm hiệu ứng chuyển mờ êm (`160ms`) và huy hiệu địa hình ở góc trên.
+  - Nút **`Cách chơi`** nằm cạnh **`Bảng xếp hạng`** mở Modal trực quan chia thẻ theo 3 mục (Điều khiển, Cơ chế Hộp Bí Ẩn, Yếu tố đường đua & Thời tiết).
+- **Thiết kế Responsive đa thiết bị (`Desktop` / `Tablet / iPad` / `Mobile / iPhone`):**
+  - **Desktop / Laptop (`>= 1025px`):** Khóa khung hình `100dvh` (`overflow: hidden`), bố cục 2 cột rộng rãi vừa gọn trong 1 màn hình (`1280×720`, `1366×768`) không xuất hiện thanh cuộn dọc thừa.
+  - **Tablet / iPad (`768px–1024px`):** Thanh công cụ trên cùng ép gọn trên **1 hàng duy nhất** (`flex-wrap: nowrap`, nhãn ngắn gọn `SFX`, `Tối/Sáng`, `Luật`, `BXH`), cỡ chữ dễ đọc (`14px–15px` nội dung chính, `12px–13px` nhãn phụ), và tỷ lệ cột *Chiều dài / Độ khó* `1.32fr 1fr` giúp các nút `1000m`, `2000m`, `3000m` hiển thị thoải mái.
+  - **Mobile / iPhone (`< 768px` & `< 640px`):** Nút **`BẮT ĐẦU ĐUA`** ghim ở footer riêng (vùng thẻ cuộn độc lập phía trên nên không bao giờ bị đè nút); **Modal Gara** thu gọn khung xoay 360° còn `148px` (tự scale mô hình theo chiều cao); **Bảng xếp hạng** tự chuyển từ `<table>` sang **thẻ (`Card`) xếp dọc**; **khung đua dọc (`portrait`)** hiện banner gợi ý xoay ngang màn hình (có nút đóng), thu mảnh `CenterProgressBar` xuống `36px` và tối giản `PlayerHud` để 2 làn đua thoáng mắt.
 - **Gara độ xe xoay 360° phối cảnh 2.5D (`Garage Modal`):**
   - Bệ xoay Canvas 2.5D xếp lớp (`stacked-layer extrusion`) tự xoay tròn mượt mà, hỗ trợ kéo chuột/cảm ứng xoay thủ công.
   - **4 dáng xe:** `Sport` (*Xe Thể Thao*), `Formula` (*Siêu Xe F1 bánh hở*), `Muscle` (*Xe Cơ Bắp*), `SUV` (*Xe Địa Hình có giá nóc & lốp dự phòng*).
@@ -96,21 +90,21 @@ Toàn bộ đồ họa xe, đường đua, hiệu ứng thời tiết, tia lửa
 
 ```text
 src/
-├── App.tsx                                    # Bố cục chia đôi màn hình gốc & điều phối các modal
-├── App.module.css                             # CSS Module cho bố cục chính
-├── index.css                                  # Biến CSS Variables (:root), reset & keyframes dùng chung
+├── App.tsx                                    # Bố cục chia đôi, banner xoay ngang mobile, state Light/Dark & modal
+├── App.module.css                             # CSS Module cho bố cục chính & banner portrait
+├── index.css                                  # Biến CSS Variables (:root & data-theme="light"), reset & keyframes
 ├── main.tsx                                   # Điểm khởi chạy React 19
 ├── data/
 │   └── questions.ts                           # 60 câu hỏi ngắn gọn (20 Anime / 20 Tiếng Anh / 20 Đố mẹo & Game)
 ├── types/
-│   └── game.ts                                # Kiểu dữ liệu TypeScript dùng chung (state, config, quiz, BXH...)
+│   └── game.ts                                # Kiểu dữ liệu TypeScript (GameState, GameConfig, UiTheme, BXH...)
 ├── game/
 │   ├── constants.ts                           # Hằng số tốc độ, va chạm, độ khó × thời tiết, 4 dáng xe & 6 màu
 │   ├── engine.ts                              # Lõi mô phỏng thuần TS (seed, vật lý, Bot AI, Split Quiz, shuffle)
-│   ├── renderer.ts                            # Render Canvas 2D (địa hình theo cự ly, 4 mùa, Đêm/đèn pha, VFX)
-│   ├── carRenderer.ts                         # Bộ vẽ 4 dáng xe dùng chung & bệ xoay 360° phối cảnh 2.5D
+│   ├── renderer.ts                            # Render Canvas 2D (địa hình theo cự ly, 4 mùa, Đêm/đèn pha, isPreview)
+│   ├── carRenderer.ts                         # Bộ vẽ 4 dáng xe dùng chung & bệ xoay 360° 2.5D tự co giãn theo height
 │   ├── soundManager.ts                        # Playlist 4 bài nhạc nền & tổng hợp SFX bằng Web Audio API
-│   └── storage.ts                             # Tự động lưu/khôi phục cấu hình & Top 10 BXH trên localStorage
+│   └── storage.ts                             # Lưu/khôi phục cấu hình, UiTheme & Top 10 BXH trên localStorage
 ├── hooks/
 │   └── useRacingGame.ts                       # Vòng lặp 60fps RAF, xử lý e.code, Lobby BGM & điều tiết HUD
 └── components/
@@ -118,25 +112,34 @@ src/
     │   ├── TrackCanvas.{tsx,module.css}       # Canvas tự co giãn theo ResizeObserver & hỗ trợ HiDPI
     │   └── SeasonPreview.{tsx,module.css}     # Thẻ minh họa Canvas trực quan cho từng mùa
     ├── hud/
-    │   ├── PlayerHud.{tsx,module.css}         # Quãng đường, km/h, pill Buff/Debuff & thông báo "+1 BUFF!"
-    │   └── CenterProgressBar.{tsx,module.css} # Thanh tiến trình dọc 2 xe, chỉ báo mùa/ngày-đêm & nút nhạc/SFX
+    │   ├── PlayerHud.{tsx,module.css}         # Quãng đường, km/h, pill Buff/Debuff (tối giản trên < 640px)
+    │   └── CenterProgressBar.{tsx,module.css} # Thanh tiến trình dọc 2 xe (thu mảnh còn 36px trên < 640px)
     ├── modals/
     │   ├── QuizModal.{tsx,module.css}         # Thẻ câu hỏi Split Quiz nằm gọn theo từng nửa màn hình
-    │   ├── GarageModal.{tsx,module.css}       # Modal Gara xoay 360° 2.5D chọn kiểu dáng & màu sơn xe
-    │   ├── LeaderboardModal.{tsx,module.css}  # Modal Bảng xếp hạng Top 10 kèm bộ lọc cự ly
+    │   ├── GarageModal.{tsx,module.css}       # Modal Gara xoay 360° 2.5D (thu gọn 148px trên mobile)
+    │   ├── LeaderboardModal.{tsx,module.css}  # Bảng xếp hạng Top 10 (table desktop / card xếp dọc mobile)
     │   ├── HowToPlayModal.{tsx,module.css}    # Modal hướng dẫn Cách chơi chia thẻ trực quan
-    │   └── TrackPreviewModal.{tsx,module.css} # Modal xem trước lộ trình trực tiếp có thanh tua mốc cự ly
+    │   └── TrackPreviewModal.{tsx,module.css} # Modal xem trước lộ trình mượt 60fps có thanh tua mốc cự ly
     └── overlay/
-        ├── GameOverlay.{tsx,module.css}       # Trang chủ (2 khối rõ ràng), đếm ngược, tạm dừng & tổng kết
+        ├── GameOverlay.{tsx,module.css}       # Trang chủ 2 khối, nút theme, responsive tablet/mobile, tổng kết
         └── CarThumbnail.{tsx,module.css}      # Ảnh thu nhỏ chiếc xe đang chọn (Canvas)
 ```
 
 ---
 
-## 5. Góc nhìn Kiểm thử & Cân bằng Game (QA & Game Balance Notes)
+## 5. Góc nhìn Kiểm thử & UX (QA & UX Notes)
 
-Các kịch bản biên (`edge-case`) và cân bằng gameplay đã được xử lý trực tiếp trong mã nguồn:
+Các kịch bản biên (`edge-case`), cân bằng gameplay và tối ưu trải nghiệm đa thiết bị đã được xử lý trực tiếp trong mã nguồn:
 
+- **Tách biệt Theme UI (`Light / Dark`) và Bối cảnh đường đua (`Ngày / Đêm`):**
+  Giao diện Sáng/Tối điều khiển qua thuộc tính `data-theme` trên `<html>` và khóa `turbo_duo_theme_v1` — độc lập hoàn toàn với `config.timeOfDay` (`day` / `night`), đảm bảo độ tương phản cao cho mọi chữ, viền, chip và modal trên cả 2 chế độ.
+- **Trải nghiệm Responsive & chống lỗi vỡ/chồng layout (`Desktop` / `iPad` / `Mobile`):**
+  - Toàn bộ ứng dụng khóa trong `100dvh` (`overflow: hidden`) để loại bỏ thanh cuộn dọc ngoài ý muốn trên máy tính.
+  - Trên mobile (`< 768px`), vùng cài đặt `.cardsGrid` cuộn nội bộ độc lập phía trên nút **`BẮT ĐẦU ĐUA`** được ghim làm footer riêng (`flex-shrink: 0` + `env(safe-area-inset-bottom)`), loại bỏ hoàn toàn tình trạng nút đè lên lựa chọn *Xem trước lộ trình* hay *Chủ đề*.
+  - Trên tablet/iPad (`768px–1024px`), thanh công cụ giữ trên **1 hàng duy nhất** (`flex-wrap: nowrap`) nhờ rút gọn nhãn phụ và giới hạn bề rộng ô chọn nhạc; dãy nút `1000m`, `2000m`, `3000m` có `white-space: nowrap` và tỷ lệ grid `1.32fr 1fr` chống tràn chữ.
+  - Trên điện thoại (`< 640px`), `LeaderboardModal` đổi sang dạng **Card xếp dọc** (không còn cuộn ngang), `GarageModal` hạ chiều cao canvas xuống `148px` kèm co tỷ lệ xe theo chiều cao để không cắt mép, `CenterProgressBar` thu gọn còn `36px` và hiện banner gợi ý xoay ngang màn hình khi ở chế độ dọc (`orientation: portrait`).
+- **Tối ưu thị giác khung Xem trước lộ trình (`isPreview`):**
+  Khi mở `TrackPreviewModal`, cờ `isPreview = true` truyền vào `renderPlayerViewport` để tắt các hiệu ứng tần suất cao dễ gây nhiễu/nhấp nháy như vệt gió ngang (`drawWindStreaks`), chớp sáng (`drawLightningFlash`), `drawSpeedLines`, dải nhựa đường xen kẽ `4m`, rung màn hình và chớp đỏ va chạm — giữ trải nghiệm xem trước êm dịu và sắc nét ở `60fps`.
 - **Chống kẹt/nuốt phím do bộ gõ tiếng Việt (`Unikey` / `EVKey`):**
   Trong `useRacingGame.ts`, hàm `resolveGameKeyCode(e)` luôn ưu tiên **mã phím vật lý `e.code`** (`KeyA`, `KeyD`, `KeyW`, `KeyS`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`) thay vì `e.key` — tránh lỗi bộ gõ Telex/VNI biến phím thành `đ`, `ă`, `â`, `ư`. Chỉ fallback sang `e.key` khi trình duyệt trả `e.code` rỗng.
 - **Đổi hướng linh hoạt & không khóa phím chuyển làn (`Instant Cancel / Counter-steer`):**
@@ -147,14 +150,11 @@ Các kịch bản biên (`edge-case`) và cân bằng gameplay đã được x�
   Mỗi lần mở Hộp Bí Ẩn đều tạo bản sao câu hỏi với 4 đáp án đã xáo trộn ngẫu nhiên và cập nhật lại `correctIndex`. Khi bị phạt **`Nhiễu sóng` (`2.0s`)**, trên đầu xe hiện bảng cảnh báo lớn **`⚠ NHIỄU SÓNG X.Xs / ĐẢO PHÍM: L ↔ R`** để người chơi phân biệt rõ debuff với lỗi bàn phím.
 - **Công bằng tuyệt đối bằng dùng chung `seed`:**
   `generateTrackLayout(seed, raceDistance, difficulty)` dùng PRNG tất định **Mulberry32** để cả 2 người chơi gặp cùng một chuỗi xe cản & Hộp Bí Ẩn giống hệt nhau. Mỗi đợt xe luôn chừa ít nhất một `openLane` và Hộp Bí Ẩn chỉ đặt trong làn an toàn đó.
-- **An toàn vòng lặp & tiêu điểm bàn phím (`focus/blur safety`):**
+- **An toàn vòng lặp, `focus/blur` & âm thanh trình duyệt:**
   - Giới hạn `dt <= 0.05s` chống dịch chuyển tức thời khi chuyển tab.
   - Bắt `blur` để xóa phím ga/phanh đang giữ; bỏ qua `e.repeat` khi chuyển làn/chọn đáp án.
   - Tự `blur()` nút UI sau khi bấm bắt đầu/tạm dừng và khóa phím `Space`/`Enter` khi đang nhập tên hoặc mở bất kỳ modal nào (`Garage`, `Leaderboard`, `HowToPlay`, `TrackPreview`).
-- **Tối ưu hiệu năng & âm thanh trình duyệt:**
-  - `engine.ts` tách rời DOM/Audio, đẩy sự kiện vào `soundQueue`.
-  - Canvas vẽ mượt `60fps+`, HUD React điều tiết ở `~20Hz`.
-  - `AudioContext` tự mở khóa (`unlock`) ở tương tác đầu tiên để phát nhạc ngay tại Trang chủ, hạ âm lượng (`duck`) khi mở câu hỏi và bọc mọi thao tác `localStorage` trong `try/catch`.
+  - `engine.ts` tách rời DOM/Audio, đẩy sự kiện vào `soundQueue`; Canvas vẽ mượt `60fps+`, HUD React điều tiết ở `~20Hz`; `AudioContext` tự mở khóa ở tương tác đầu tiên để phát nhạc ngay tại Trang chủ, hạ âm lượng (`duck`) khi mở câu hỏi và bọc mọi thao tác `localStorage` trong `try/catch`.
 - **Bảng thông số cân bằng độ khó (`DIFFICULTY_SPECS`):**
 
 | Độ khó | Hệ số tốc độ chung | Khoảng cách đợt xe | Tỷ lệ đợt 2 xe | Độ trơn mùa Đông (`winterLaneLerp`) | Tốc độ Bot | Độ trễ phản xạ Bot | Bot trả lời đúng |
