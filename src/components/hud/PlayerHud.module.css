@@ -462,6 +462,10 @@
   }
 }
 
+.botStripBadge {
+  display: none;
+}
+
 /* Portrait Phone (< 640px): Extra compact HUD so both split lanes stay clear */
 @media (max-width: 639px) {
   .hud {
@@ -535,5 +539,34 @@
 
   .toastDetail {
     font-size: 8.5px;
+  }
+}
+
+/* Portrait Phone (< 640px) in 1P mode: keep Bot's slim ~22% live strip uncluttered */
+@media (max-width: 639px) and (orientation: portrait) {
+  .hudBotStrip {
+    align-items: center;
+    padding: 6px 2px;
+  }
+
+  .hudBotStrip .topRow,
+  .hudBotStrip .statusRow,
+  .hudBotStrip .toastWrap {
+    display: none;
+  }
+
+  .hudBotStrip .botStripBadge {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 5px;
+    border: 1px solid var(--player-border);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-hud-surface);
+    font-size: 9px;
+    font-weight: 900;
+    color: var(--player-color);
+    backdrop-filter: blur(6px);
   }
 }

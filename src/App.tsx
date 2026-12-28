@@ -3,6 +3,7 @@ import { Smartphone, X } from 'lucide-react';
 import styles from './App.module.css';
 import { CenterProgressBar } from './components/hud/CenterProgressBar';
 import { PlayerHud } from './components/hud/PlayerHud';
+import { TouchControls } from './components/hud/TouchControls';
 import { GarageModal } from './components/modals/GarageModal';
 import { HowToPlayModal } from './components/modals/HowToPlayModal';
 import { LeaderboardModal } from './components/modals/LeaderboardModal';
@@ -48,6 +49,8 @@ function App() {
     handlePauseToggle,
     handleBackToMenu,
     handleAnswerQuiz,
+    handleLaneShift,
+    handleSetTouchInput,
     handleSetBgmMode,
     handleNextTrack,
     handleToggleMuteBgm,
@@ -57,9 +60,11 @@ function App() {
 
   const showKeyHint = hud.phase === 'countdown' || (hud.phase === 'racing' && hud.elapsedTime < 6);
   const isQuizPhase = hud.phase === 'quiz';
+  const isTouchActive = hud.phase === 'countdown' || hud.phase === 'racing';
+  const is1P = hud.config.mode === '1p';
 
   return (
-    <main className={styles.app}>
+    <main className={`${styles.app} ${is1P ? styles.mode1P : styles.mode2P}`}>
       {/* Portrait Mobile Orientation Suggestion Banner (dismissible) */}
       {!hideRotateBanner && (
         <div className={styles.rotateBanner} role="status">
@@ -78,13 +83,26 @@ function App() {
         </div>
       )}
 
-      {/* Player 1 Viewport (Left) + Scoped Split Quiz Modal */}
-      <section className={styles.viewport}>
-        <TrackCanvas playerId="p1" registerCanvas={registerCanvas} />
+      {/* Player 1 Viewport (Left) + Touch/Swipe Controls + Scoped Split Quiz Modal */}
+      <section className={`${styles.viewport} ${styles.p1Viewport}`}>
+        <TrackCanvas
+          playerId="p1"
+          registerCanvas={registerCanvas}
+          interactive={isTouchActive}
+          onLaneShift={handleLaneShift}
+          onTouchInput={handleSetTouchInput}
+        />
         <PlayerHud
           player={hud.p1}
           raceDistance={hud.raceDistance}
           showKeyHint={showKeyHint}
+        />
+        <TouchControls
+          playerId="p1"
+          accentColor={hud.p1.colorLight}
+          visible={isTouchActive}
+          onLaneShift={handleLaneShift}
+          onTouchInput={handleSetTouchInput}
         />
         {isQuizPhase && (
           <QuizModal
@@ -110,15 +128,31 @@ function App() {
         onToggleSfx={handleToggleSfx}
       />
 
-      {/* Player 2 / BOT Viewport (Right) + Scoped Split Quiz Modal */}
-      <section className={styles.viewport}>
-        <TrackCanvas playerId="p2" registerCanvas={registerCanvas} />
+      {/* Player 2 / BOT Viewport (Right) + Touch/Swipe (2P only) + Scoped Split Quiz Modal */}
+      <section className={`${styles.viewport} ${styles.p2Viewport}`}>
+        <TrackCanvas
+          playerId="p2"
+          registerCanvas={registerCanvas}
+          interactive={isTouchActive && !hud.p2.isBot}
+          onLaneShift={handleLaneShift}
+          onTouchInput={handleSetTouchInput}
+        />
         <PlayerHud
           player={hud.p2}
           raceDistance={hud.raceDistance}
           showKeyHint={showKeyHint}
           difficulty={hud.config.difficulty}
+          compactBotStrip={hud.p2.isBot}
         />
+        {!hud.p2.isBot && (
+          <TouchControls
+            playerId="p2"
+            accentColor={hud.p2.colorLight}
+            visible={isTouchActive}
+            onLaneShift={handleLaneShift}
+            onTouchInput={handleSetTouchInput}
+          />
+        )}
         {isQuizPhase && (
           <QuizModal
             quiz={hud.activeQuizzes.p2}

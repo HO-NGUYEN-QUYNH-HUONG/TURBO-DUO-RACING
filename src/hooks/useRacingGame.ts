@@ -213,6 +213,28 @@ export function useRacingGame(isOverlayBlocked = false) {
     [syncBgmWithPhase, syncHudNow],
   );
 
+  // Multi-touch / swipe controls — isolated per playerId so simultaneous 2P touch never collides
+  const handleLaneShift = useCallback((playerId: PlayerId, delta: -1 | 1) => {
+    soundManager.unlock();
+    const state = gameStateRef.current;
+    if (state.phase !== 'racing' && state.phase !== 'countdown') return;
+    if (state.players[playerId].isBot) return;
+    shiftPlayerLane(state, playerId, delta);
+  }, []);
+
+  const handleSetTouchInput = useCallback(
+    (playerId: PlayerId, key: 'accelerate' | 'brake', active: boolean) => {
+      if (active) {
+        soundManager.unlock();
+      }
+      const state = gameStateRef.current;
+      if (state.players[playerId].isBot) return;
+      if (active && state.phase !== 'racing' && state.phase !== 'countdown') return;
+      setPlayerInput(state, playerId, key, active);
+    },
+    [],
+  );
+
   // Prime Lobby BGM and auto-start on the player's very first pointer/key interaction
   useEffect(() => {
     soundManager.startBgm();
@@ -464,6 +486,8 @@ export function useRacingGame(isOverlayBlocked = false) {
     handlePauseToggle,
     handleBackToMenu,
     handleAnswerQuiz,
+    handleLaneShift,
+    handleSetTouchInput,
     handleSetBgmMode,
     handleNextTrack,
     handleToggleMuteBgm,

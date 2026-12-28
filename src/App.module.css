@@ -7,13 +7,39 @@
   overflow: hidden;
   background-color: var(--bg-deep);
   user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
 }
 
 .viewport {
   position: relative;
   height: 100%;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 0%;
+}
+
+.mode1P,
+.mode2P,
+.p1Viewport,
+.p2Viewport {
+  /* Mode marker classes for responsive mobile viewport weighting */
+  min-width: 0;
+}
+
+/* Mobile portrait (< 640px): Expand P1 track to ~78% in 1P vs Bot so swipe/touch is roomy */
+@media (max-width: 639px) and (orientation: portrait) {
+  .mode1P .p1Viewport {
+    flex: 78 1 0%;
+  }
+
+  .mode1P .p2Viewport {
+    flex: 22 1 0%;
+  }
+
+  .mode2P .p1Viewport,
+  .mode2P .p2Viewport {
+    flex: 1 1 0%;
+  }
 }
 
 /* Friendly portrait rotate suggestion banner (< 640px portrait only) */
