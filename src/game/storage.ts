@@ -8,10 +8,12 @@ import type {
   QuizTopicFilter,
   RaceDistance,
   Season,
+  UiTheme,
 } from '../types/game';
 
 const CONFIG_STORAGE_KEY = 'turbo_duo_config_v1';
 const LEADERBOARD_STORAGE_KEY = 'turbo_duo_leaderboard_v1';
+const UI_THEME_STORAGE_KEY = 'turbo_duo_theme_v1';
 const MAX_LEADERBOARD_ENTRIES = 10;
 
 const VALID_MODELS = new Set<CarModelId>(CAR_MODELS.map((m) => m.id));
@@ -20,6 +22,25 @@ const VALID_SEASONS = new Set<Season>(['spring', 'summer', 'autumn', 'winter']);
 const VALID_DIFFICULTIES = new Set<GameDifficulty>(['easy', 'medium', 'hard']);
 const VALID_TOPICS = new Set<QuizTopicFilter>(['all', 'anime', 'english', 'trivia']);
 const VALID_DISTANCES = new Set<RaceDistance>(RACE_DISTANCES);
+
+export function loadUiTheme(): UiTheme {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    const raw = window.localStorage.getItem(UI_THEME_STORAGE_KEY);
+    return raw === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+export function saveUiTheme(theme: UiTheme): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(UI_THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore quota/privacy errors
+  }
+}
 
 export function loadSavedConfig(): GameConfig {
   if (typeof window === 'undefined') return { ...DEFAULT_GAME_CONFIG };

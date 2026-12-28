@@ -9,8 +9,8 @@
   height: 100%;
   flex-shrink: 0;
   padding: 12px 8px;
-  border-inline: 2px solid rgba(51, 65, 85, 0.9);
-  background-color: rgba(2, 6, 23, 0.95);
+  border-inline: 2px solid var(--border-muted);
+  background-color: var(--bg-sidebar);
   color: var(--text-primary);
   box-shadow: var(--shadow-2xl);
 }
@@ -34,7 +34,7 @@
   padding: 4px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background-color: rgba(15, 23, 42, 0.9);
+  background-color: var(--bg-box);
   text-align: center;
 }
 
@@ -50,7 +50,7 @@
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 800;
-  color: var(--accent-amber-light);
+  color: var(--accent-amber-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -67,10 +67,10 @@
   white-space: nowrap;
   padding: 2px 4px;
   border-radius: 4px;
-  background-color: rgba(15, 23, 42, 0.85);
-  font-size: 8px;
+  background-color: var(--playlist-bg);
+  font-size: 8.5px;
   font-weight: 800;
-  color: #e9d5ff;
+  color: var(--playlist-text);
   text-align: center;
 }
 
@@ -89,37 +89,37 @@
   padding: 0;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  background-color: var(--bg-slate-900);
+  background-color: var(--bg-control);
   color: var(--text-secondary);
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .iconBtn:hover {
-  border-color: var(--text-dim);
-  background-color: var(--bg-slate-800);
+  border-color: var(--border-strong);
+  background-color: var(--bg-control-hover);
 }
 
 .bgmEnergetic {
-  border-color: rgba(168, 85, 247, 0.7);
-  background-color: rgba(59, 7, 100, 0.7);
-  color: #e9d5ff;
+  border-color: var(--bgm-energetic-border);
+  background-color: var(--bgm-energetic-bg);
+  color: var(--bgm-energetic-text);
 }
 
 .bgmEnergetic:hover {
   border-color: var(--accent-purple-light);
-  background-color: rgba(88, 28, 135, 0.8);
+  background-color: var(--bgm-energetic-hover);
 }
 
 .bgmCalm {
-  border-color: rgba(56, 189, 248, 0.7);
-  background-color: rgba(8, 47, 73, 0.7);
-  color: #bae6fd;
+  border-color: var(--bgm-calm-border);
+  background-color: var(--bgm-calm-bg);
+  color: var(--bgm-calm-text);
 }
 
 .bgmCalm:hover {
   border-color: var(--accent-sky);
-  background-color: rgba(12, 74, 110, 0.8);
+  background-color: var(--bgm-calm-hover);
 }
 
 .bgmOff {
@@ -131,14 +131,14 @@
 }
 
 .sfxOn {
-  border-color: rgba(16, 185, 129, 0.7);
-  background-color: rgba(2, 44, 34, 0.7);
-  color: #a7f3d0;
+  border-color: var(--sfx-on-border);
+  background-color: var(--sfx-on-bg);
+  color: var(--sfx-on-text);
 }
 
 .sfxOn:hover {
   border-color: var(--accent-emerald-bright);
-  background-color: rgba(6, 78, 59, 0.8);
+  background-color: var(--sfx-on-hover);
 }
 
 .sfxOff {
@@ -171,13 +171,13 @@
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.05em;
-  color: var(--accent-amber-light);
+  color: var(--accent-amber-text);
 }
 
 .flagIcon {
   width: 12px;
   height: 12px;
-  fill: var(--accent-amber-light);
+  fill: var(--accent-amber-text);
 }
 
 .trackWrapper {
@@ -208,15 +208,15 @@
 .tickLine {
   width: 100%;
   height: 1px;
-  background-color: rgba(51, 65, 85, 0.9);
+  background-color: var(--bg-rail-tick);
 }
 
 .tickLabel {
   position: absolute;
   padding-inline: 4px;
   border-radius: 3px;
-  background-color: var(--bg-deep);
-  font-size: 8px;
+  background-color: var(--bg-sidebar);
+  font-size: 8.5px;
   font-weight: 700;
   color: var(--text-dim);
 }
@@ -228,8 +228,8 @@
   width: 8px;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background-color: rgba(30, 41, 59, 0.9);
-  box-shadow: 0 0 0 1px rgba(51, 65, 85, 0.6);
+  background-color: var(--bg-rail-bar);
+  box-shadow: 0 0 0 1px var(--border-muted);
 }
 
 .laneBarLeft {
@@ -288,7 +288,7 @@
   padding: 6px 4px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background-color: rgba(15, 23, 42, 0.9);
+  background-color: var(--bg-box);
   text-align: center;
 }
 
@@ -314,4 +314,187 @@
   font-weight: 900;
   color: var(--leader-color);
   font-variant-numeric: tabular-nums;
+}
+
+/* Tablet / Small Laptop (768px - 1023px): Slimmer bar for wider racing lanes */
+@media (max-width: 1023px) {
+  .sidebar {
+    width: 74px;
+    padding: 10px 6px;
+  }
+
+  .timerValue {
+    font-size: 11.5px;
+  }
+
+  .iconBtn {
+    width: 25px;
+    height: 25px;
+  }
+
+  .trackRail {
+    width: 34px;
+  }
+
+  .marker {
+    width: 18px;
+    height: 18px;
+    font-size: 8.5px;
+  }
+
+  .markerLeft {
+    left: -8px;
+  }
+
+  .markerRight {
+    right: -8px;
+  }
+}
+
+/* Mobile (< 640px): Ultra-slim ~36px divider to maximize racing lanes */
+@media (max-width: 639px) {
+  .sidebar {
+    width: 36px;
+    padding: 6px 2px;
+    border-inline-width: 1px;
+  }
+
+  .infoBox,
+  .leaderBox,
+  .trackName,
+  .tickLabel,
+  .startLabel,
+  .finishBadge {
+    display: none;
+  }
+
+  .topGroup {
+    gap: 4px;
+  }
+
+  .iconRow {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .iconBtn {
+    width: 22px;
+    height: 22px;
+  }
+
+  .icon {
+    width: 11px;
+    height: 11px;
+  }
+
+  .trackSection {
+    margin-block: 6px;
+  }
+
+  .trackWrapper {
+    padding-block: 4px;
+  }
+
+  .trackRail {
+    width: 18px;
+  }
+
+  .laneBar {
+    width: 4px;
+  }
+
+  .laneBarLeft {
+    left: 2px;
+  }
+
+  .laneBarRight {
+    right: 2px;
+  }
+
+  .marker {
+    width: 12px;
+    height: 12px;
+    font-size: 7px;
+    border-width: 1px;
+  }
+
+  .markerLeft {
+    left: -5px;
+  }
+
+  .markerRight {
+    right: -5px;
+  }
+}
+
+/* Large Mobile / Small Portrait (640px - 767px) */
+@media (min-width: 640px) and (max-width: 767px) {
+  .sidebar {
+    width: 52px;
+    padding: 8px 4px;
+  }
+
+  .infoLabel,
+  .trackName,
+  .tickLabel,
+  .leaderLabel {
+    display: none;
+  }
+
+  .timerValue {
+    font-size: 10px;
+  }
+
+  .iconRow {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .iconBtn {
+    width: 24px;
+    height: 24px;
+  }
+
+  .icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .trackRail {
+    width: 26px;
+  }
+
+  .laneBar {
+    width: 6px;
+  }
+
+  .laneBarLeft {
+    left: 2px;
+  }
+
+  .laneBarRight {
+    right: 2px;
+  }
+
+  .marker {
+    width: 16px;
+    height: 16px;
+    font-size: 8px;
+    border-width: 1.5px;
+  }
+
+  .markerLeft {
+    left: -7px;
+  }
+
+  .markerRight {
+    right: -7px;
+  }
+
+  .finishBadge,
+  .startLabel,
+  .leaderValue,
+  .leaderTie {
+    font-size: 9px;
+  }
 }

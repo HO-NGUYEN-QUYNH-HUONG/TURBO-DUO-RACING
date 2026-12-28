@@ -405,6 +405,7 @@ function drawRoad(
   raceDistance: RaceDistance,
   palette: SeasonPalette,
   season: Season,
+  isPreview = false,
 ): void {
   const { roadX, roadWidth, laneWidth, curbWidth, height, pxPerMeter } = metrics;
 
@@ -433,16 +434,19 @@ function drawRoad(
     ctx.fillRect(roadX + roadWidth - 42, 0, 42, height);
   }
 
-  const bandStep = 4;
-  const bandStart = Math.floor(scrollDistance / bandStep) * bandStep - bandStep * 2;
-  const bandEnd = scrollDistance + BASE_VISIBLE_METERS + bandStep * 2;
-  for (let m = bandStart; m < bandEnd; m += bandStep) {
-    const idx = Math.floor(m / bandStep);
-    if (idx % 2 === 0) {
-      const yBottom = worldToScreenY(metrics, scrollDistance, m);
-      const yTop = worldToScreenY(metrics, scrollDistance, m + bandStep);
-      ctx.fillStyle = season === 'summer' ? 'rgba(254, 240, 138, 0.03)' : 'rgba(255, 255, 255, 0.018)';
-      ctx.fillRect(roadX, yTop, roadWidth, yBottom - yTop + 1);
+  // Skip rapid 4m alternating asphalt band strobe during Track Preview for smooth viewing
+  if (!isPreview) {
+    const bandStep = 4;
+    const bandStart = Math.floor(scrollDistance / bandStep) * bandStep - bandStep * 2;
+    const bandEnd = scrollDistance + BASE_VISIBLE_METERS + bandStep * 2;
+    for (let m = bandStart; m < bandEnd; m += bandStep) {
+      const idx = Math.floor(m / bandStep);
+      if (idx % 2 === 0) {
+        const yBottom = worldToScreenY(metrics, scrollDistance, m);
+        const yTop = worldToScreenY(metrics, scrollDistance, m + bandStep);
+        ctx.fillStyle = season === 'summer' ? 'rgba(254, 240, 138, 0.03)' : 'rgba(255, 255, 255, 0.018)';
+        ctx.fillRect(roadX, yTop, roadWidth, yBottom - yTop + 1);
+      }
     }
   }
 
@@ -1213,6 +1217,7 @@ function drawSeasonAtmosphere(
   difficulty: GameDifficulty,
   isNight: boolean,
   elapsedTime: number,
+  isPreview = false,
 ): void {
   if (season === 'summer') {
     if (!isNight && difficulty === 'easy') {
@@ -1229,11 +1234,13 @@ function drawSeasonAtmosphere(
       ctx.fillRect(0, 0, width, height);
       drawRain(ctx, width, height, 42, elapsedTime, false);
     } else if (difficulty === 'hard') {
-      // Intense summer thunderstorm + lightning + reduced visibility mist
+      // Intense summer thunderstorm + lightning (skip flashing strobe in preview modal)
       ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
       ctx.fillRect(0, 0, width, height);
-      drawRain(ctx, width, height, 92, elapsedTime, true);
-      drawLightningFlash(ctx, width, height, elapsedTime);
+      drawRain(ctx, width, height, isPreview ? 64 : 92, elapsedTime, true);
+      if (!isPreview) {
+        drawLightningFlash(ctx, width, height, elapsedTime);
+      }
     }
     return;
   }
@@ -1242,7 +1249,7 @@ function drawSeasonAtmosphere(
     // Easy: 14 gentle petals; Medium: 28; Hard: 56 swirling petals + strong wind streaks
     const count = difficulty === 'easy' ? 14 : difficulty === 'medium' ? 28 : 56;
     const windSpeed = difficulty === 'easy' ? 16 : difficulty === 'medium' ? 36 : 95;
-    if (difficulty === 'hard') {
+    if (difficulty === 'hard' && !isPreview) {
       drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(251, 207, 232, 0.24)', 9);
     }
     for (let i = 0; i < count; i++) {
@@ -1271,14 +1278,16 @@ function drawSeasonAtmosphere(
     const leafColors = ['#f59e0b', '#fb923c', '#ea580c', '#fde047'];
     const windSpeed = difficulty === 'easy' ? 26 : difficulty === 'medium' ? 68 : 135;
 
-    if (difficulty === 'medium') {
+    if (!isPreview && difficulty === 'medium') {
       drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(253, 224, 71, 0.14)', 5);
     } else if (difficulty === 'hard') {
       ctx.fillStyle = 'rgba(28, 20, 15, 0.28)';
       ctx.fillRect(0, 0, width, height);
-      drawRain(ctx, width, height, 68, elapsedTime, true);
-      drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(251, 146, 60, 0.22)', 9);
-      drawLightningFlash(ctx, width, height, elapsedTime + 1.8);
+      drawRain(ctx, width, height, isPreview ? 48 : 68, elapsedTime, true);
+      if (!isPreview) {
+        drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(251, 146, 60, 0.22)', 9);
+        drawLightningFlash(ctx, width, height, elapsedTime + 1.8);
+      }
     }
 
     for (let i = 0; i < count; i++) {
@@ -1311,7 +1320,7 @@ function drawSeasonAtmosphere(
   ctx.fillStyle = frostGrad;
   ctx.fillRect(0, 0, width, mistHeight);
 
-  if (difficulty === 'hard') {
+  if (difficulty === 'hard' && !isPreview) {
     drawWindStreaks(ctx, width, height, elapsedTime, 'rgba(241, 245, 249, 0.22)', 10);
   }
 
@@ -1346,6 +1355,7 @@ export function renderPlayerViewport(
   season: Season,
   difficulty: GameDifficulty,
   timeOfDay: TimeOfDay,
+  isPreview = false,
 ): void {
   const metrics = computeRoadMetrics(width, height);
   const palette = SEASON_PALETTES[season];
@@ -1353,7 +1363,7 @@ export function renderPlayerViewport(
 
   ctx.save();
 
-  if (player.shakeTimer > 0) {
+  if (!isPreview && player.shakeTimer > 0) {
     const intensity = (player.shakeTimer / SHAKE_DURATION) * 14;
     const sx = (Math.random() - 0.5) * 2 * intensity;
     const sy = (Math.random() - 0.5) * 2 * intensity;
@@ -1363,7 +1373,7 @@ export function renderPlayerViewport(
   const scrollDistance = phase === 'idle' ? elapsedTime * 16 : player.distance;
 
   drawScenery(ctx, metrics, scrollDistance, palette, season, raceDistance, elapsedTime);
-  drawRoad(ctx, metrics, scrollDistance, player.colorLight, raceDistance, palette, season);
+  drawRoad(ctx, metrics, scrollDistance, player.colorLight, raceDistance, palette, season, isPreview);
 
   // Night atmospheric tint BELOW glowing headlights, cars & Mystery Boxes so beams pop vividly!
   if (isNight) {
@@ -1383,14 +1393,14 @@ export function renderPlayerViewport(
   drawParticles(ctx, metrics, player);
   drawPlayerCar(ctx, metrics, player, elapsedTime, phase, isNight);
 
-  if (phase === 'racing') {
+  if (phase === 'racing' && !isPreview) {
     drawSpeedLines(ctx, metrics, player, elapsedTime);
   }
 
   // Seasonal weather scaled by difficulty (clear/breezy on Easy, storm/blizzard on Hard!)
-  drawSeasonAtmosphere(ctx, width, height, season, difficulty, isNight, elapsedTime);
+  drawSeasonAtmosphere(ctx, width, height, season, difficulty, isNight, elapsedTime, isPreview);
 
-  if (player.hitFlashTimer > 0) {
+  if (!isPreview && player.hitFlashTimer > 0) {
     const alpha = (player.hitFlashTimer / 0.25) * 0.34;
     ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
     ctx.fillRect(0, 0, width, height);

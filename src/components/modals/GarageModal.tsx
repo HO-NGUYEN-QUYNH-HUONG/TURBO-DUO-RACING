@@ -47,7 +47,7 @@ export function GarageModal({
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const w = Math.max(200, Math.floor(rect.width));
-      const h = Math.max(180, Math.floor(rect.height));
+      const h = Math.max(130, Math.floor(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);

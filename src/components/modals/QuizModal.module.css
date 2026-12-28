@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background-color: rgba(2, 6, 23, 0.72);
+  background-color: var(--bg-overlay);
   backdrop-filter: blur(5px);
 }
 
@@ -18,25 +18,27 @@
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background-color: rgba(2, 6, 23, 0.35);
+  background-color: rgba(2, 6, 23, 0.28);
   pointer-events: none;
 }
 
 .waitingBadge {
   padding: 10px 18px;
-  border: 1.5px solid rgba(250, 204, 21, 0.7);
+  border: 1.5px solid var(--pill-amber-border);
   border-radius: var(--radius-full);
-  background-color: rgba(15, 23, 42, 0.92);
+  background-color: var(--bg-panel-solid);
   font-size: 13px;
   font-weight: 800;
-  color: #fef08a;
+  color: var(--pill-amber-text);
   box-shadow: var(--shadow-lg);
 }
 
 .card {
   width: 100%;
   max-width: 420px;
-  padding: 16px;
+  max-height: calc(100% - 12px);
+  overflow-y: auto;
+  padding: clamp(10px, 1.8vh, 16px);
   border: 2px solid var(--quiz-accent);
   border-radius: var(--radius-xl);
   background-color: var(--bg-panel-solid);
@@ -75,12 +77,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 3px 8px;
-  border: 1px solid rgba(168, 85, 247, 0.4);
+  border: 1px solid var(--playlist-border);
   border-radius: var(--radius-sm);
-  background-color: rgba(59, 7, 100, 0.6);
-  font-size: 10px;
+  background-color: var(--playlist-bg);
+  font-size: 10.5px;
   font-weight: 700;
-  color: #e9d5ff;
+  color: var(--playlist-text);
 }
 
 .timerPill {
@@ -89,20 +91,20 @@
   gap: 4px;
   flex-shrink: 0;
   padding: 3px 9px;
-  border: 1px solid rgba(251, 191, 36, 0.6);
+  border: 1px solid var(--pill-amber-border);
   border-radius: var(--radius-md);
-  background-color: rgba(69, 26, 3, 0.65);
+  background-color: var(--pill-amber-bg);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 900;
-  color: var(--accent-amber-light);
+  color: var(--pill-amber-text);
   font-variant-numeric: tabular-nums;
 }
 
 .timerUrgent {
-  border-color: var(--accent-rose);
-  background-color: rgba(76, 5, 25, 0.85);
-  color: #fda4af;
+  border-color: var(--pill-rose-border);
+  background-color: var(--pill-rose-bg);
+  color: var(--pill-rose-text);
   animation: pulse 0.9s ease-in-out infinite;
 }
 
@@ -141,7 +143,7 @@
   padding: 14px 12px;
   border: 1px solid var(--border-muted);
   border-radius: var(--radius-lg);
-  background-color: var(--bg-card-strong);
+  background-color: var(--bg-card);
   text-align: center;
 }
 
@@ -150,7 +152,7 @@
   font-size: 17px;
   font-weight: 900;
   line-height: 1.32;
-  color: #ffffff;
+  color: var(--text-heading);
 }
 
 .optionsGrid {
@@ -173,7 +175,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  background-color: rgba(30, 41, 59, 0.92);
+  background-color: var(--bg-option-btn);
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
@@ -182,8 +184,8 @@
 
 .optionBtn:hover {
   transform: scale(1.02);
-  border-color: var(--accent-amber-light);
-  background-color: var(--bg-slate-800);
+  border-color: var(--active-dist-border);
+  background-color: var(--bg-option-btn-hover);
 }
 
 .optionBtn:active {
@@ -209,7 +211,7 @@
 .optionText {
   font-size: 13px;
   font-weight: 800;
-  color: #f1f5f9;
+  color: var(--text-primary);
   line-height: 1.25;
 }
 
@@ -222,7 +224,7 @@
   margin-top: 12px;
   padding-top: 9px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -232,14 +234,69 @@
   align-items: center;
   gap: 4px;
   font-weight: 700;
-  color: var(--accent-yellow);
+  color: var(--accent-amber-text);
 }
 
 .legendPenalty {
-  color: #d8b4fe;
+  color: var(--accent-purple-text);
 }
 
 .legendIcon {
   width: 11px;
   height: 11px;
+}
+
+@media (max-width: 1023px) {
+  .questionText {
+    font-size: 15px;
+  }
+
+  .optionBtn {
+    padding: 8px 10px;
+    gap: 7px;
+  }
+
+  .optionText {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 767px) {
+  .viewportOverlay {
+    padding: 6px;
+  }
+
+  .topicTag,
+  .footer {
+    display: none;
+  }
+
+  .questionBox {
+    margin-top: 8px;
+    padding: 9px 8px;
+  }
+
+  .questionText {
+    font-size: 13px;
+  }
+
+  .optionsGrid {
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .optionBtn {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+
+  .keyBadge {
+    width: 22px;
+    height: 22px;
+    font-size: 10.5px;
+  }
+
+  .optionText {
+    font-size: 11.5px;
+  }
 }

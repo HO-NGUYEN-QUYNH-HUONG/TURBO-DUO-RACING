@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Smartphone, X } from 'lucide-react';
 import styles from './App.module.css';
 import { CenterProgressBar } from './components/hud/CenterProgressBar';
 import { PlayerHud } from './components/hud/PlayerHud';
@@ -9,14 +10,29 @@ import { QuizModal } from './components/modals/QuizModal';
 import { TrackPreviewModal } from './components/modals/TrackPreviewModal';
 import { GameOverlay } from './components/overlay/GameOverlay';
 import { TrackCanvas } from './components/track/TrackCanvas';
+import { loadUiTheme, saveUiTheme } from './game/storage';
 import { useRacingGame } from './hooks/useRacingGame';
-import type { PlayerId } from './types/game';
+import type { PlayerId, UiTheme } from './types/game';
 
 function App() {
+  const [uiTheme, setUiTheme] = useState<UiTheme>(() => loadUiTheme());
   const [garagePlayer, setGaragePlayer] = useState<PlayerId | null>(null);
   const [showLeaderboard, setShowLeaderboard] = useState<boolean>(false);
   const [showHowToPlay, setShowHowToPlay] = useState<boolean>(false);
   const [showTrackPreview, setShowTrackPreview] = useState<boolean>(false);
+  const [hideRotateBanner, setHideRotateBanner] = useState<boolean>(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', uiTheme);
+  }, [uiTheme]);
+
+  const handleToggleUiTheme = () => {
+    setUiTheme((prev) => {
+      const next: UiTheme = prev === 'dark' ? 'light' : 'dark';
+      saveUiTheme(next);
+      return next;
+    });
+  };
 
   const isModalOpen =
     garagePlayer !== null || showLeaderboard || showHowToPlay || showTrackPreview;
@@ -44,6 +60,24 @@ function App() {
 
   return (
     <main className={styles.app}>
+      {/* Portrait Mobile Orientation Suggestion Banner (dismissible) */}
+      {!hideRotateBanner && (
+        <div className={styles.rotateBanner} role="status">
+          <span className={styles.rotateText}>
+            <Smartphone className={styles.rotateIcon} />
+            Xoay ngang điện thoại để có trải nghiệm đua tốt nhất
+          </span>
+          <button
+            type="button"
+            onClick={() => setHideRotateBanner(true)}
+            className={styles.rotateCloseBtn}
+            aria-label="Đóng gợi ý xoay màn hình"
+          >
+            <X className={styles.rotateCloseIcon} />
+          </button>
+        </div>
+      )}
+
       {/* Player 1 Viewport (Left) + Scoped Split Quiz Modal */}
       <section className={styles.viewport}>
         <TrackCanvas playerId="p1" registerCanvas={registerCanvas} />
@@ -102,6 +136,8 @@ function App() {
         hud={hud}
         bgmMode={bgmMode}
         sfxEnabled={sfxEnabled}
+        uiTheme={uiTheme}
+        onToggleUiTheme={handleToggleUiTheme}
         onConfigChange={handleConfigChange}
         onOpenGarage={(id) => setGaragePlayer(id)}
         onOpenLeaderboard={() => setShowLeaderboard(true)}

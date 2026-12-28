@@ -84,19 +84,71 @@ export function LeaderboardModal({ entries, onClear, onClose }: LeaderboardModal
               tên vào Top 10!
             </div>
           ) : (
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Hạng</th>
-                  <th>Tên người chơi</th>
-                  <th>Kiểu xe</th>
-                  <th>Cự ly</th>
-                  <th>Độ khó</th>
-                  <th>Thời gian</th>
-                  <th>Câu đúng</th>
-                </tr>
-              </thead>
-              <tbody>
+            <>
+              {/* Desktop / Tablet Table View */}
+              <div className={styles.desktopTable}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Hạng</th>
+                      <th>Tên người chơi</th>
+                      <th>Kiểu xe</th>
+                      <th>Cự ly</th>
+                      <th>Độ khó</th>
+                      <th>Thời gian</th>
+                      <th>Câu đúng</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((entry, idx) => {
+                      const rank = idx + 1;
+                      const modelMeta =
+                        CAR_MODELS.find((m) => m.id === entry.carModel) ?? CAR_MODELS[0];
+                      const rankClass =
+                        rank === 1
+                          ? styles.rank1
+                          : rank === 2
+                            ? styles.rank2
+                            : rank === 3
+                              ? styles.rank3
+                              : '';
+                      return (
+                        <tr key={entry.id}>
+                          <td className={`${styles.rankCell} ${rankClass}`}>
+                            {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`}
+                          </td>
+                          <td className={styles.playerName}>{entry.playerName}</td>
+                          <td>
+                            <div className={styles.carCell}>
+                              <CarThumbnail
+                                model={entry.carModel}
+                                colorId={entry.colorId}
+                                width={28}
+                                height={28}
+                                rotateDeg={-25}
+                              />
+                              <span className={styles.carName}>{modelMeta.shortName}</span>
+                            </div>
+                          </td>
+                          <td>{entry.raceDistance}m</td>
+                          <td>
+                            <span className={styles.diffTag}>
+                              {DIFFICULTY_SPECS[entry.difficulty].label}
+                            </span>
+                          </td>
+                          <td className={styles.timeCell}>{entry.finishTime.toFixed(2)}s</td>
+                          <td className={styles.quizCell}>
+                            {entry.quizCorrect}/{entry.boxesCollected}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Vertical Card List (< 640px) — Zero horizontal scrolling */}
+              <div className={styles.mobileCards}>
                 {filtered.map((entry, idx) => {
                   const rank = idx + 1;
                   const modelMeta =
@@ -110,38 +162,41 @@ export function LeaderboardModal({ entries, onClear, onClose }: LeaderboardModal
                           ? styles.rank3
                           : '';
                   return (
-                    <tr key={entry.id}>
-                      <td className={`${styles.rankCell} ${rankClass}`}>
-                        {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`}
-                      </td>
-                      <td className={styles.playerName}>{entry.playerName}</td>
-                      <td>
-                        <div className={styles.carCell}>
-                          <CarThumbnail
-                            model={entry.carModel}
-                            colorId={entry.colorId}
-                            width={28}
-                            height={28}
-                            rotateDeg={-25}
-                          />
-                          <span className={styles.carName}>{modelMeta.shortName}</span>
+                    <article key={entry.id} className={styles.entryCard}>
+                      <div className={styles.entryTop}>
+                        <span className={`${styles.entryRank} ${rankClass}`}>
+                          {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`}
+                        </span>
+                        <CarThumbnail
+                          model={entry.carModel}
+                          colorId={entry.colorId}
+                          width={30}
+                          height={30}
+                          rotateDeg={-22}
+                        />
+                        <div className={styles.entryIdentity}>
+                          <div className={styles.playerName}>{entry.playerName}</div>
+                          <div className={styles.entryCarSub}>{modelMeta.shortName}</div>
                         </div>
-                      </td>
-                      <td>{entry.raceDistance}m</td>
-                      <td>
+                      </div>
+
+                      <div className={styles.entryBottom}>
+                        <span className={styles.entryChip}>{entry.raceDistance}m</span>
                         <span className={styles.diffTag}>
                           {DIFFICULTY_SPECS[entry.difficulty].label}
                         </span>
-                      </td>
-                      <td className={styles.timeCell}>{entry.finishTime.toFixed(2)}s</td>
-                      <td className={styles.quizCell}>
-                        {entry.quizCorrect}/{entry.boxesCollected}
-                      </td>
-                    </tr>
+                        <span className={`${styles.entryChip} ${styles.timeCell}`}>
+                          {entry.finishTime.toFixed(2)}s
+                        </span>
+                        <span className={`${styles.entryChip} ${styles.quizCell}`}>
+                          ✓ {entry.quizCorrect}/{entry.boxesCollected}
+                        </span>
+                      </div>
+                    </article>
                   );
                 })}
-              </tbody>
-            </table>
+              </div>
+            </>
           )}
         </div>
       </div>

@@ -529,7 +529,8 @@ export function drawCar25DPreview(
   ctx.clearRect(0, 0, width, height);
 
   const cx = width / 2;
-  const cy = height / 2 + 12;
+  const compact = height < 175;
+  const cy = height / 2 + (compact ? 6 : 12);
 
   // Radial studio spotlight background
   const spotGrad = ctx.createRadialGradient(cx, cy - 8, 12, cx, cy, Math.max(width, height) * 0.56);
@@ -539,16 +540,16 @@ export function drawCar25DPreview(
   ctx.fillStyle = spotGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Rotating 2.5D turntable ring platform
-  const platformRx = Math.min(width * 0.4, 138);
+  // Rotating 2.5D turntable ring platform (scales to both width & height)
+  const platformRx = Math.min(width * 0.4, height * 0.58, 138);
   const platformRy = platformRx * 0.46;
 
   ctx.save();
-  ctx.translate(cx, cy + 20);
+  ctx.translate(cx, cy + (compact ? 14 : 20));
   // Outer bevel
   ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
   ctx.beginPath();
-  ctx.ellipse(0, 10, platformRx, platformRy, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, compact ? 7 : 10, platformRx, platformRy, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const plateGrad = ctx.createLinearGradient(-platformRx, 0, platformRx, 0);
@@ -577,14 +578,15 @@ export function drawCar25DPreview(
   ctx.restore();
   ctx.restore();
 
-  // 2.5D perspective transform: squash Y slightly for isometric-like viewing angle
-  const carW = Math.min(width * 0.28, 86);
+  // 2.5D perspective transform: scale cleanly by both width and height so mobile preview never clips
+  const carW = Math.min(width * 0.28, height * 0.34, 86);
   const carH = carW * (model === 'formula' ? 2.15 : model === 'suv' ? 1.95 : 1.92);
   const tiltY = 0.64;
+  const layerScale = compact ? 0.72 : 1;
 
   // Soft ground shadow directly under car
   ctx.save();
-  ctx.translate(cx, cy + 16);
+  ctx.translate(cx, cy + (compact ? 11 : 16));
   ctx.scale(1, tiltY);
   ctx.rotate(angleRad);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
@@ -594,13 +596,13 @@ export function drawCar25DPreview(
 
   // Stacked extrusion layers to create genuine 2.5D volume as car spins 360°
   const baseLayers = [
-    { dy: 11, layer: 'wheels' as const },
-    { dy: 8, layer: 'body' as const, tint: true },
-    { dy: 5, layer: 'body' as const, tint: true },
-    { dy: 2, layer: 'body' as const, tint: true },
+    { dy: 11 * layerScale, layer: 'wheels' as const },
+    { dy: 8 * layerScale, layer: 'body' as const, tint: true },
+    { dy: 5 * layerScale, layer: 'body' as const, tint: true },
+    { dy: 2 * layerScale, layer: 'body' as const, tint: true },
     { dy: 0, layer: 'body' as const, tint: false },
-    { dy: -5, layer: 'cabin' as const },
-    { dy: -8, layer: 'cabin' as const },
+    { dy: -5 * layerScale, layer: 'cabin' as const },
+    { dy: -8 * layerScale, layer: 'cabin' as const },
   ];
 
   baseLayers.forEach(({ dy, layer, tint }) => {

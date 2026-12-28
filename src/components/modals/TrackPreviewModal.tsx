@@ -53,9 +53,11 @@ export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
   const demoStateRef = useRef<GameState>(buildDemoState(config, 0));
   const pausedRef = useRef<boolean>(false);
   const timeRef = useRef<number>(0);
+  const transitionTimerRef = useRef<number | null>(null);
 
   const [paused, setPaused] = useState<boolean>(false);
   const [displayMeter, setDisplayMeter] = useState<number>(0);
+  const [transitioning, setTransitioning] = useState<boolean>(false);
 
   const seasonMeta = SEASONS.find((s) => s.id === config.season) ?? SEASONS[0];
   const diffSpec = DIFFICULTY_SPECS[config.difficulty];
@@ -75,6 +77,14 @@ export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
     pausedRef.current = paused;
   }, [paused]);
 
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
+
   const jumpToMeter = (meter: number) => {
     const clamped = Math.max(0, Math.min(config.raceDistance - 15, meter));
     const state = demoStateRef.current;
@@ -82,7 +92,7 @@ export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
     state.players.p2.finishTime = null;
     state.players.p2.invulnerableTimer = 99999;
     state.phase = 'racing';
-    // Shift obstacles only if user jumped backward/forward cleanly by resetting demo track at target meter
+    // Shift obstacles cleanly by resetting demo track at target meter
     const rebuilt = buildDemoState(config, clamped);
     // Keep nearby obstacles cleared for a smooth visual jump
     rebuilt.players.p2.obstacles.forEach((obs) => {
@@ -92,6 +102,14 @@ export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
     });
     demoStateRef.current = rebuilt;
     setDisplayMeter(Math.floor(clamped));
+
+    setTransitioning(true);
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
+    transitionTimerRef.current = window.setTimeout(() => {
+      setTransitioning(false);
+    }, 160);
   };
 
   useEffect(() => {
@@ -159,6 +177,7 @@ export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
         config.season,
         config.difficulty,
         config.timeOfDay,
+        true,
       );
       demoCar.invulnerableTimer = prevInvuln;
 
@@ -214,7 +233,10 @@ export function TrackPreviewModal({ config, onClose }: TrackPreviewModalProps) {
         </div>
 
         <div className={styles.stageWrap}>
-          <canvas ref={canvasRef} className={styles.canvas} />
+          <canvas
+            ref={canvasRef}
+            className={`${styles.canvas} ${transitioning ? styles.canvasTransition : ''}`}
+          />
           <div className={styles.hudTop}>
             <span className={styles.zonePill}>{getZoneDisplayLabel(displayMeter, config)}</span>
             <span className={styles.meterPill}>

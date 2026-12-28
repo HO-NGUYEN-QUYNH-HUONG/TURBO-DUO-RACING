@@ -5,12 +5,14 @@ import {
   Flag,
   HelpCircle,
   Home,
+  Moon,
   Music,
   Play,
   Palette,
   RotateCcw,
   Route,
   SkipForward,
+  Sun,
   Trophy,
   Users,
   Volume2,
@@ -33,6 +35,7 @@ import type {
   GameHudSnapshot,
   PlayerId,
   QuizTopicFilter,
+  UiTheme,
 } from '../../types/game';
 import { CarThumbnail } from './CarThumbnail';
 import { SeasonPreview } from '../track/SeasonPreview';
@@ -42,6 +45,8 @@ interface GameOverlayProps {
   hud: GameHudSnapshot;
   bgmMode: BgmMode;
   sfxEnabled: boolean;
+  uiTheme: UiTheme;
+  onToggleUiTheme: () => void;
   onConfigChange: (partial: Partial<GameConfig>) => void;
   onOpenGarage: (playerId: PlayerId) => void;
   onOpenLeaderboard: () => void;
@@ -72,6 +77,8 @@ export function GameOverlay({
   hud,
   bgmMode,
   sfxEnabled,
+  uiTheme,
+  onToggleUiTheme,
   onConfigChange,
   onOpenGarage,
   onOpenLeaderboard,
@@ -188,13 +195,14 @@ export function GameOverlay({
                 <Music className={styles.btnIconSm} />
                 <select
                   aria-label="Chọn bài nhạc nền"
+                  title="Chọn bản nhạc nền"
                   value={bgmMode}
                   onChange={(e) => onSetBgmMode(e.target.value as BgmMode)}
                   className={styles.musicSelect}
                 >
                   {BGM_PLAYLIST.map((track) => (
-                    <option key={track.id} value={track.id}>
-                      {track.name} ({track.mood})
+                    <option key={track.id} value={track.id} title={track.mood}>
+                      {track.name}
                     </option>
                   ))}
                   <option value="off">Tắt nhạc</option>
@@ -230,14 +238,33 @@ export function GameOverlay({
                 <span>SFX</span>
               </button>
 
+              <button
+                type="button"
+                onClick={onToggleUiTheme}
+                className={styles.themeBtn}
+                title="Đổi giao diện Sáng / Tối (tách biệt với Ngày/Đêm đường đua)"
+              >
+                {uiTheme === 'dark' ? (
+                  <Moon className={styles.btnIconSm} />
+                ) : (
+                  <Sun className={styles.btnIconSm} />
+                )}
+                <span>
+                  <span className={styles.themePrefix}>Giao diện: </span>
+                  {uiTheme === 'dark' ? 'Tối' : 'Sáng'}
+                </span>
+              </button>
+
               <button type="button" onClick={onOpenHowToPlay} className={styles.helpBtn}>
                 <HelpCircle className={styles.btnIconSm} />
-                <span>Cách chơi</span>
+                <span className={styles.fullLabel}>Cách chơi</span>
+                <span className={styles.shortLabel}>Luật</span>
               </button>
 
               <button type="button" onClick={onOpenLeaderboard} className={styles.leaderboardBtn}>
                 <Trophy className={styles.btnIconSm} />
-                <span>Bảng xếp hạng</span>
+                <span className={styles.fullLabel}>Bảng xếp hạng</span>
+                <span className={styles.shortLabel}>BXH</span>
               </button>
             </div>
           </div>
